@@ -1,19 +1,20 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, JSON, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+from app.utils import utcnow
 
 
 class TimestampMixin:
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime,
-        default=datetime.utcnow,
-        onupdate=datetime.utcnow,
+        default=utcnow,
+        onupdate=utcnow,
         nullable=False,
     )
 
@@ -26,10 +27,10 @@ class PromptVersion(Base, TimestampMixin):
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     template: Mapped[str] = mapped_column(Text, nullable=False)
     model_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    temperature: Mapped[float] = mapped_column(Float, default=0.2, nullable=False)
+    temperature: Mapped[float] = mapped_column(Float, default=0.1, nullable=False)
     top_p: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
-    max_tokens: Mapped[int] = mapped_column(Integer, default=4096, nullable=False)
-    web_search: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    max_tokens: Mapped[int] = mapped_column(Integer, default=128000, nullable=False)
+    web_search: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     deep_think: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="draft", nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
@@ -106,9 +107,9 @@ class Report(Base):
     signal: Mapped[str | None] = mapped_column(String(20))
     confidence: Mapped[float | None] = mapped_column(Float)
     error_message: Mapped[str | None] = mapped_column(Text)
-    generated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+    generated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     market_data_cutoff: Mapped[datetime] = mapped_column(DateTime, nullable=False)
-    buy_trade_date: Mapped[Date | None] = mapped_column(Date)
+    buy_trade_date: Mapped[date | None] = mapped_column(Date)
     buy_price: Mapped[float | None] = mapped_column(Float)
     # AkShare 日线派生字段 + InfoFetcher/路径等分析归档（JSON；字段名 market_snapshot 为历史兼容）
     market_snapshot: Mapped[dict | None] = mapped_column(JSON)
@@ -136,12 +137,145 @@ class BacktestResult(Base):
     holding_period_type: Mapped[str] = mapped_column(String(20), nullable=False)
     holding_period_value: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
-    exit_trade_date: Mapped[Date | None] = mapped_column(Date)
+    exit_trade_date: Mapped[date | None] = mapped_column(Date)
     exit_price: Mapped[float | None] = mapped_column(Float)
     return_pct: Mapped[float | None] = mapped_column(Float)
     benchmark_return_pct: Mapped[float | None] = mapped_column(Float)  # 新增字段：基准线收益率
-    buy_trade_date: Mapped[Date | None] = mapped_column(Date)
+    buy_trade_date: Mapped[date | None] = mapped_column(Date)
+    buy_price: Mapped[float | None] = mapped_column(Float)
     calculated_at: Mapped[datetime | None] = mapped_column(DateTime)
     error_message: Mapped[str | None] = mapped_column(Text)
 
     report: Mapped[Report] = relationship(back_populates="backtests")
+
+
+class Holding(Base, TimestampMixin):
+    """一条当前持仓：股票或债券（asset_class）；成本价可空；港股另存成本入账时的 HKDCNY 汇率 (fx_rate)。"""
+
+    __tablename__ = "holdings"
+    __table_args__ = (UniqueConstraint("code", name="uq_holdings_code"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    code: Mapped[str] = mapped_column(String(20), nullable=False)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    shares: Mapped[float] = mapped_column(Float, nullable=False)
+    cost_price: Mapped[float | None] = mapped_column(Float, nullable=True)  # None = 还没填成本价（只记股数）
+    # 成本入账时的港币→人民币汇率（仅港股；None = 未记录，折算时退回当前汇率）
+    fx_rate: Mapped[float | None] = mapped_column(Float, nullable=True)
+    asset_class: Mapped[str] = mapped_column(String(20), default="stock", server_default="stock", nullable=False)  # stock / bond
+    buy_date: Mapped[date | None] = mapped_column(Date)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class HoldingTrade(Base):
+    """持仓交易流水：买入 / 卖出（自动更新持仓与可用资金；港股另存成交时汇率）。"""
+
+    __tablename__ = "holding_trades"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    code: Mapped[str] = mapped_column(String(20), nullable=False)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    side: Mapped[str] = mapped_column(String(10), nullable=False)  # buy / sell
+    price: Mapped[float] = mapped_column(Float, nullable=False)
+    shares: Mapped[float] = mapped_column(Float, nullable=False)
+    amount: Mapped[float] = mapped_column(Float, nullable=False)
+    fee: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    fx_rate: Mapped[float | None] = mapped_column(Float, nullable=True)  # 港股：成交时 HKDCNY；A 股为空
+    realized_pnl: Mapped[float | None] = mapped_column(Float)  # 卖出已实现盈亏（本币，含费用）
+    trade_date: Mapped[date] = mapped_column(Date, nullable=False)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+
+class PortfolioAccount(Base, TimestampMixin):
+    """账户（单行 id=1）：可用资金（人民币）。``trailing_stop_pct`` 为旧字段，保留列但不再使用。"""
+
+    __tablename__ = "portfolio_account"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    cash: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    trailing_stop_pct: Mapped[float] = mapped_column(Float, default=0.15, nullable=False)
+
+
+class PortfolioPolicy(Base, TimestampMixin):
+    """投资政策（单行 id=1）：股/债目标比例、单票上限、再平衡与除权提醒设置。"""
+
+    __tablename__ = "portfolio_policy"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    stock_target: Mapped[float] = mapped_column(Float, default=0.70, nullable=False)
+    bond_target: Mapped[float] = mapped_column(Float, default=0.30, nullable=False)
+    single_stock_cap: Mapped[float] = mapped_column(Float, default=0.10, nullable=False)
+    single_stock_cap_multiple: Mapped[float] = mapped_column(Float, default=2.0, nullable=False)
+    rebalance_rule: Mapped[str] = mapped_column(String(40), default="quarterly_last_trading_day", nullable=False)
+    ex_dividend_lookahead_days: Mapped[int] = mapped_column(Integer, default=14, nullable=False)
+
+
+class Thesis(Base, TimestampMixin):
+    """每只持仓的逻辑档案：为什么买、什么情况算逻辑破坏、目标价/估值区间、目标权重。"""
+
+    __tablename__ = "theses"
+    __table_args__ = (UniqueConstraint("code", name="uq_theses_code"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    code: Mapped[str] = mapped_column(String(20), nullable=False)
+    buy_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    sell_conditions: Mapped[str | None] = mapped_column(Text, nullable=True)
+    target_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    valuation_range: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    target_weight: Mapped[float | None] = mapped_column(Float, nullable=True)  # 占总资产比例（0~1）；空 = 按政策等权
+
+
+class StrategyRevision(Base):
+    """策略真源（逻辑档案 theses / 投资政策 policy）每次修改的版本记录：来源 manual 或 agent（采纳提案）。"""
+
+    __tablename__ = "strategy_revisions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    target: Mapped[str] = mapped_column(String(16), nullable=False)          # thesis / policy
+    code: Mapped[str | None] = mapped_column(String(20), nullable=True)      # thesis 的代码；policy 为空
+    changes: Mapped[dict | None] = mapped_column(JSON, nullable=True)        # 本次改动的字段（新值）
+    snapshot: Mapped[dict | None] = mapped_column(JSON, nullable=True)       # 改动后的完整档案/政策；删除为 None
+    source: Mapped[str] = mapped_column(String(16), default="manual", nullable=False)  # manual / agent
+    report_name: Mapped[str | None] = mapped_column(String(120), nullable=True)        # 来自哪份分析报告（agent）
+    changed_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+
+
+class Proposal(Base):
+    """Agent 提案（待用户确认）：不改真源，用户采纳后才应用（并写一条 StrategyRevision）。"""
+
+    __tablename__ = "proposals"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    report_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    kind: Mapped[str] = mapped_column(String(24), nullable=False)            # thesis_update / policy_update
+    code: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    changes: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    rationale: Mapped[str | None] = mapped_column(Text, nullable=True)
+    evidence: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="pending", nullable=False)  # pending / accepted / rejected
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    decision_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class AlertEvent(Base):
+    """提醒事件（收件箱）：确定性规则命中时写入，dedupe_key 唯一防重复；状态 unread/read/acked。"""
+
+    __tablename__ = "alert_events"
+    __table_args__ = (UniqueConstraint("dedupe_key", name="uq_alert_dedupe_key"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    dedupe_key: Mapped[str] = mapped_column(String(160), nullable=False)
+    severity: Mapped[str] = mapped_column(String(4), nullable=False)        # P0 / P1 / P2
+    rule_type: Mapped[str] = mapped_column(String(30), nullable=False)      # rebalance / weight_cap / ex_dividend
+    code: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    period_key: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    facts: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="unread", nullable=False)  # unread / read / acked
+    ack_action: Mapped[str | None] = mapped_column(String(16), nullable=True)  # sold / hold / ignored
+    ack_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    acked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

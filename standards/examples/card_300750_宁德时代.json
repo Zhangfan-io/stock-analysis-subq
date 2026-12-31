@@ -1,0 +1,80 @@
+{
+  "schema_version": "0.2.0",
+  "code": "300750",
+  "name": "宁德时代",
+  "as_of": "2026-12-30T13:36:00+08:00",
+  "versions": {
+    "policy_version": "0.1.0-draft",
+    "method_version": "0.3.0",
+    "protocol_version": "0.2.0",
+    "data_as_of": "2026-12-30"
+  },
+  "action": "WAIT",
+  "price": 215.54,
+  "currency": "CNY",
+  "buy_price": 206.96,
+  "buy_price_formula": "概率加权2年总回收 273.70 ÷ 1.15² = 206.96",
+  "hurdle_cover_pct": 12,
+  "hurdle_new_pct": 15,
+  "fair_value_base": 277.56,
+  "horizon_years": 2,
+  "scenarios": {
+    "bear": {
+      "probability": 0.35,
+      "end_value": 180.0,
+      "dividends_total": 13.0,
+      "total_return_pct": -10.5,
+      "annualized_pct": -5.4,
+      "assumption": "价格战/单位盈利下滑：2027E EPS 18.0 × 10.0x；股息 13"
+    },
+    "base": {
+      "probability": 0.45,
+      "end_value": 277.56,
+      "dividends_total": 17.0,
+      "total_return_pct": 36.7,
+      "annualized_pct": 16.9,
+      "assumption": "2027E EPS 23.13 × 12.0x；股息 17"
+    },
+    "bull": {
+      "probability": 0.2,
+      "end_value": 350.0,
+      "dividends_total": 18.0,
+      "total_return_pct": 70.7,
+      "annualized_pct": 30.7,
+      "assumption": "海外/储能超预期：2027E EPS 25.0 × 14.0x；股息 18"
+    }
+  },
+  "weighted_annualized_pct": 12.7,
+  "thesis": "全球电池龙头 39% 份额、储能高增、2026E 11.1x / 2027E 9.3x；但 Q3 毛利率 20.69%（−5.1pct）、单季 OCF 仅 14 亿、2025 FCF/净利 0.42——现价 215.5 的 15% 买线 207，差 4%，等",
+  "core_drivers": [
+    "出货量（Q3 260GWh：动力 195/储能 65）与单 Wh 盈利 0.082 元",
+    "毛利率（Q3 20.69%，同比 −5.11pct）与消费税/出口退税",
+    "资本开支/FCF（2025 投资流出 1,028 亿 vs OCF 1,332 亿）与海外产能"
+  ],
+  "max_risk": "价格战/单位盈利下滑（Q3 净利环比 −5.77%）；消费税 9 月开征与出口退税调整；2025 资本开支 1,028 亿使 FCF 仅 304 亿；海外关税/本地化；客户双供；Q3 单季 OCF 14.09 亿（账期/预付款）",
+  "vetoes": [
+    "2026E EPS <18.15 元或 2027E <21 元",
+    "毛利率 <19% 或单 Wh 盈利连续两季下滑",
+    "OCF/净利连续两期 <0.8 且资本化率上升",
+    "海外本地化受阻/大客户流失"
+  ],
+  "kill_switch": [
+    "2026 归母 <800 亿",
+    "2027E 一致 EPS <21 元",
+    "2026 年度 DPS <5.5 元"
+  ],
+  "predictions": [
+    "P-300750-01",
+    "P-300750-02",
+    "P-300750-03",
+    "P-300750-04"
+  ],
+  "evidence_grade": "A",
+  "data_gaps": [
+    "2026Q4 出货/毛利率未出",
+    "2026 9M OCF 明细未在证据中",
+    "海外基地（匈牙利/西班牙）盈利与资本开支未量化"
+  ],
+  "position_cap_pct": null,
+  "notes": "POLICY 未签字：position_cap 待定；"
+}

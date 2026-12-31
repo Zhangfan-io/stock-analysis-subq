@@ -31,6 +31,7 @@ def test_batch_http_complete_then_stop_mid_run(tmp_path, monkeypatch):
     dbf = tmp_path / "batch_e2e.db"
     db_url = "sqlite:///" + str(dbf.resolve()).replace("\\", "/")
     monkeypatch.setenv("DATABASE_URL", db_url)
+    monkeypatch.setenv("MAX_CONCURRENT_ANALYSIS", "1")
     monkeypatch.chdir(PROJECT_ROOT)
     (tmp_path / "data" / "batch_results").mkdir(parents=True, exist_ok=True)
 
@@ -60,6 +61,8 @@ def test_batch_http_complete_then_stop_mid_run(tmp_path, monkeypatch):
         threading.Thread(target=run, name=f"batch-{batch_id}", daemon=True).start()
 
     monkeypatch.setattr(analysis_service, "resume_batch", async_resume)
+    # 维护环会拿真实行情跑自动回测：测试里关掉，保持不出网。
+    monkeypatch.setattr(analysis_service, "_maintenance_loop", lambda: None)
 
     ai = analysis_service.ai_provider
 
@@ -76,6 +79,7 @@ def test_batch_http_complete_then_stop_mid_run(tmp_path, monkeypatch):
     from app.services.stock_think_info_fetcher import StockThinkInfoFetcher
 
     monkeypatch.setattr(rp, "_project_root", lambda: tmp_path)
+    monkeypatch.setattr(rp, "_batch_results_db_namespace", lambda: None)
 
     def fake_collect(self, symbol, cname, ref_end=None, **kwargs):
         df = pd.DataFrame(
@@ -177,3 +181,24 @@ def test_batch_http_complete_then_stop_mid_run(tmp_path, monkeypatch):
         completed = [x for x in reps_b if x.get("status") == "completed"]
         assert len(completed) + len(cancelled) == 3
         assert len(cancelled) >= 1
+
+        # ── C) 重跑被取消的报告：原批次续跑到全部完成 ─────────────
+        assert c.post("/api/batches/999999/retry").status_code == 404
+        rr = c.post(f"/api/batches/{bid_b}/retry")
+        assert rr.status_code == 200, rr.text
+        assert rr.json()["requeued"] == len(cancelled)
+        busy = c.post(f"/api/batches/{bid_b}/retry")
+        assert busy.status_code == 409, busy.text
+
+        deadline_c = time.time() + 90
+        final_c = None
+        while time.time() < deadline_c:
+            cur = next(x for x in c.get("/api/batches").json() if x["id"] == bid_b)
+            if cur["status"] in ("completed", "stopped", "failed"):
+                final_c = cur
+                break
+            time.sleep(0.1)
+        assert final_c is not None and final_c["status"] == "completed", final_c
+        assert final_c["completed_count"] == final_c["success_count"] == 3
+        reps_c = c.get(f"/api/batches/{bid_b}/reports").json()
+        assert all(x["status"] == "completed" for x in reps_c)

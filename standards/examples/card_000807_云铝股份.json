@@ -1,0 +1,78 @@
+{
+  "schema_version": "0.2.0",
+  "code": "000807",
+  "name": "云铝股份",
+  "as_of": "2026-12-30T13:36:00+08:00",
+  "versions": {
+    "policy_version": "0.1.0-draft",
+    "method_version": "0.3.0",
+    "protocol_version": "0.2.0",
+    "data_as_of": "2026-12-30"
+  },
+  "action": "WAIT",
+  "price": 19.45,
+  "currency": "CNY",
+  "buy_price": 19.36,
+  "buy_price_formula": "概率加权2年总回收 25.61 ÷ 1.15² = 19.36",
+  "hurdle_cover_pct": 12,
+  "hurdle_new_pct": 15,
+  "fair_value_base": 23.65,
+  "horizon_years": 2,
+  "scenarios": {
+    "bear": {
+      "probability": 0.3,
+      "end_value": 15.0,
+      "dividends_total": 2.4,
+      "total_return_pct": -10.5,
+      "annualized_pct": -5.4,
+      "assumption": "铝价 −15%：2027E EPS 2.6 × 6.0x；2026–27 股息合计 2.4"
+    },
+    "base": {
+      "probability": 0.5,
+      "end_value": 23.65,
+      "dividends_total": 3.6,
+      "total_return_pct": 40.1,
+      "annualized_pct": 18.4,
+      "assumption": "铝价高位持平：2027E EPS 4.30 × 5.5x；2026–27 股息合计 3.6"
+    },
+    "bull": {
+      "probability": 0.2,
+      "end_value": 29.9,
+      "dividends_total": 3.9,
+      "total_return_pct": 73.8,
+      "annualized_pct": 31.8,
+      "assumption": "铝价再涨/成本再降：2027E EPS 4.60 × 6.5x；股息合计 3.9"
+    }
+  },
+  "weighted_annualized_pct": 14.7,
+  "thesis": "低成本水电铝 + 净现金 211.79 亿（≈6.1 元/股）+ 2026 现金流爆发；但现价 19.45 仅比 15% 买入线 19.36 高 0.5%——差一步，等 ≤19.35",
+  "core_drivers": [
+    "电解铝价差（铝价 − 氧化铝/电力成本）× 产量",
+    "净现金与分红（2025 派息率 40%，2026 中期已派 0.887 元）",
+    "Q4/2027 盈利可持续性"
+  ],
+  "max_risk": "2026 年毛利率 32%、ROE 30%+ 是周期高位（2025 净利率 12.24%、ROE 19.7%）；铝价回落则 EPS 与股息双降；前五大供应商 80.5%；2025 投资活动流出 125.5 亿",
+  "vetoes": [
+    "2026 年度 DPS <1.5 元或派息率 <35%",
+    "2027E 一致 EPS 下修至 <3.0 元 / 单季 EPS <0.7 元且持续两季",
+    "净现金 <100 亿或出现大额并购/资本开支失控"
+  ],
+  "kill_switch": [
+    "2026 归母 <125 亿或 2027Q1 单季归母 <20 亿",
+    "2026 年度派息率 <35%",
+    "净现金 <100 亿"
+  ],
+  "predictions": [
+    "P-000807-01",
+    "P-000807-02",
+    "P-000807-03"
+  ],
+  "evidence_grade": "A",
+  "data_gaps": [
+    "2026 三季报原文未直接核对（研报转述）",
+    "2027 铝价/氧化铝价格无法预测",
+    "deep EPS 数据错误原因待查（取数源）"
+  ],
+  "position_cap_pct": null,
+  "notes": "POLICY 未签字：position_cap 待定；"
+}

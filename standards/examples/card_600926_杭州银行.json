@@ -1,0 +1,80 @@
+{
+  "schema_version": "0.2.0",
+  "code": "600926",
+  "name": "杭州银行",
+  "as_of": "2026-12-30T13:36:00+08:00",
+  "versions": {
+    "policy_version": "0.1.0-draft",
+    "method_version": "0.3.0",
+    "protocol_version": "0.2.0",
+    "data_as_of": "2026-12-30"
+  },
+  "action": "WAIT",
+  "price": 18.42,
+  "currency": "CNY",
+  "buy_price": 16.51,
+  "buy_price_formula": "概率加权2年总回收 21.83 ÷ 1.15² = 16.51",
+  "hurdle_cover_pct": 12,
+  "hurdle_new_pct": 15,
+  "fair_value_base": 21.47,
+  "horizon_years": 2,
+  "scenarios": {
+    "bear": {
+      "probability": 0.25,
+      "end_value": 13.2,
+      "dividends_total": 1.4,
+      "total_return_pct": -20.7,
+      "annualized_pct": -11.0,
+      "assumption": "信用成本上行/ROE 回落：2027E BVPS 20.3 × 0.65x；股息 1.40"
+    },
+    "base": {
+      "probability": 0.5,
+      "end_value": 21.47,
+      "dividends_total": 1.72,
+      "total_return_pct": 25.9,
+      "annualized_pct": 12.2,
+      "assumption": "ROE 14%+：2027E EPS 3.20、BVPS 22.6 × 0.95x；股息 1.72"
+    },
+    "bull": {
+      "probability": 0.25,
+      "end_value": 24.5,
+      "dividends_total": 1.85,
+      "total_return_pct": 43.1,
+      "annualized_pct": 19.6,
+      "assumption": "ROE 15.5%：2027E BVPS 23.3 × 1.05x；股息 1.85"
+    }
+  },
+  "weighted_annualized_pct": 8.9,
+  "thesis": "资产质量真实优质（不良 0.76%、拨备 502%→471%、核心一级 9.59%）+ ROE 14.65% + 2026 9M 利润 +9.8%；但现价 ~1.0x 2025 BVPS、利润增长靠拨备反哺（9M 减值 −41.9%），15% 买线 16.5 元",
+  "core_drivers": [
+    "净息差 1.39%（H1，同比 +4bp）与存款重定价",
+    "对公贷款 +15.9%（零售 −7.2%）与信用成本（9M 减值 −41.9%）",
+    "ROE 14.65%、核心一级 9.59%、分红率 25%→30%"
+  ],
+  "max_risk": "利润增长依赖拨备少提（9M 减值 −41.9%、拨备覆盖率较年初 −31pct）；零售贷款 −7.2%、关注率 0.50%；PB 1.0x 高于同业；可转债转股摊薄（总股本 72.49 亿股）",
+  "vetoes": [
+    "不良率 >0.9% 或拨备覆盖率 <400%",
+    "核心一级 <9.0%",
+    "2026 年度派息率 <25% 或 DPS <0.66 元",
+    "2027E EPS <2.9 元"
+  ],
+  "kill_switch": [
+    "2026 归母 <200 亿",
+    "2026 年度分红率 <25%",
+    "2027Q1 不良率 >0.85% 或关注率 >0.6%"
+  ],
+  "predictions": [
+    "P-600926-01",
+    "P-600926-02",
+    "P-600926-03",
+    "P-600926-04"
+  ],
+  "evidence_grade": "A",
+  "data_gaps": [
+    "2026 年报未出（Q4 为估算）",
+    "2026 全年 NIM/信用成本月度明细未披露",
+    "转债转股进度"
+  ],
+  "position_cap_pct": null,
+  "notes": "POLICY 未签字：position_cap 待定；"
+}

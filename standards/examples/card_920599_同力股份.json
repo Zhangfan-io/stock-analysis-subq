@@ -1,0 +1,79 @@
+{
+  "schema_version": "0.2.0",
+  "code": "920599",
+  "name": "同力股份",
+  "as_of": "2026-12-30T13:36:00+08:00",
+  "versions": {
+    "policy_version": "0.1.0-draft",
+    "method_version": "0.3.0",
+    "protocol_version": "0.2.0",
+    "data_as_of": "2026-12-30"
+  },
+  "action": "WAIT",
+  "price": 18.03,
+  "currency": "CNY",
+  "buy_price": 16.42,
+  "buy_price_formula": "概率加权2年总回收 21.72 ÷ 1.15² = 16.42",
+  "hurdle_cover_pct": 12,
+  "hurdle_new_pct": 15,
+  "fair_value_base": 21.15,
+  "horizon_years": 2,
+  "scenarios": {
+    "bear": {
+      "probability": 0.3,
+      "end_value": 11.55,
+      "dividends_total": 1.25,
+      "total_return_pct": -29.0,
+      "annualized_pct": -15.7,
+      "assumption": "矿企资本开支下行+应收坏账：2027E EPS 1.65 × 7.0x；股息 1.25"
+    },
+    "base": {
+      "probability": 0.5,
+      "end_value": 21.15,
+      "dividends_total": 1.65,
+      "total_return_pct": 26.5,
+      "annualized_pct": 12.5,
+      "assumption": "2027E EPS 2.30 × 9.0x；股息 1.65"
+    },
+    "bull": {
+      "probability": 0.2,
+      "end_value": 30.6,
+      "dividends_total": 1.8,
+      "total_return_pct": 79.7,
+      "annualized_pct": 34.1,
+      "assumption": "海外/后市场超预期：2027E EPS 2.55 × 12.0x；股息 1.80"
+    }
+  },
+  "weighted_annualized_pct": 9.8,
+  "thesis": "宽体矿卡龙头，海外+后市场驱动 20% 增长、ROE 25%；但 2025 年 OCF/净利仅 0.47、应收 113 天、2026 年 OCF 未验证；现价 18.03 的 15% 买线 16.4，等现金流证明",
+  "core_drivers": [
+    "矿山资本开支 / 海外收入（26H1 +45.1%）与后市场（配件 26H1 +97.4%）",
+    "经营现金流/应收（2025 OCF/NP 0.47、应收 113 天、存货 85 天）",
+    "ROE 25%、净利率 11–13%"
+  ],
+  "max_risk": "现金流质量（2025 OCF/NP 0.47）；应收与存货占用；北交所小盘流动性；客户集中于矿业资本开支周期；无实际控制人；4 家券商全为买入（一致看多）",
+  "vetoes": [
+    "2026 年 OCF/归母 <0.8",
+    "应收周转 >130 天或存货 >100 天",
+    "2027E EPS <2.1 元",
+    "2026 年度 DPS <0.6 元"
+  ],
+  "kill_switch": [
+    "2026 归母 <8.6 亿",
+    "2026 年 OCF/归母 <0.6",
+    "应收 >140 天"
+  ],
+  "predictions": [
+    "P-920599-01",
+    "P-920599-02",
+    "P-920599-03"
+  ],
+  "evidence_grade": "A",
+  "data_gaps": [
+    "2026 9M OCF 未披露/未抓取 → UNKNOWN",
+    "2025 资本开支未解析 → FCF 无法计算",
+    "北交所披露颗粒度低于主板"
+  ],
+  "position_cap_pct": null,
+  "notes": "POLICY 未签字：position_cap 待定；"
+}

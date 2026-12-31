@@ -1,0 +1,32 @@
+{
+  "schema_version": "0.2.0",
+  "code": "601838",
+  "name": "成都银行",
+  "as_of": "2026-12-30T13:36:00+08:00",
+  "versions": {"policy_version": "0.1.0-draft", "method_version": "0.3.0", "protocol_version": "0.2.0", "data_as_of": "2026-12-30"},
+  "action": "WAIT",
+  "price": 21.88,
+  "currency": "CNY",
+  "buy_price": 20.09,
+  "buy_price_formula": "概率加权2年总回收 26.57 ÷ (1+15%)^2 = 20.09",
+  "hurdle_cover_pct": 12,
+  "hurdle_new_pct": 15,
+  "fair_value_base": 25.37,
+  "horizon_years": 2,
+  "scenarios": {
+    "bear": {"probability": 0.25, "end_value": 17.85, "dividends_total": 1.82, "total_return_pct": -10.1, "annualized_pct": -5.2, "assumption": "信用成本上行、NIM 回落 10bp、股本摊薄5%；PB 0.75x × 2027E BVPS 23.8"},
+    "base": {"probability": 0.5, "end_value": 25.37, "dividends_total": 1.97, "total_return_pct": 24.9, "annualized_pct": 11.8, "assumption": "NIM 稳定、贷款约8%、30%派息、股本不变；PB 1.0x × 2027E BVPS 25.37"},
+    "bull": {"probability": 0.25, "end_value": 29.90, "dividends_total": 2.03, "total_return_pct": 45.9, "annualized_pct": 20.8, "assumption": "NIM 继续回升、ROE 15.5% 且不摊薄；PB 1.15x × 2027E BVPS 26.0"}
+  },
+  "weighted_annualized_pct": 10.2,
+  "thesis": "资产质量最好的城商行之一，但 6.44% 股息是口径错误（正常化约 4.5%）；核心一级 8.97% 约束扩张，好公司但不是便宜价",
+  "core_drivers": ["净息差（存款重定价红利 vs 资产端收益率）", "贷款/RWA 增速 vs 核心一级资本内生", "个人与房地产不良的边际变化"],
+  "max_risk": "核心一级 8.97% 偏紧下的再融资/转股摊薄；个贷不良（1.38%）与房地产不良（2.88%）上行",
+  "vetoes": ["核心一级 <8.5% 或股权融资/转股使股本再增 >5%", "不良率 >0.85% 或关注率 >0.6% 且拨备覆盖率 <350%", "NIM <1.55%", "分红率 <25% 或取消中期分红"],
+  "kill_switch": ["2026 归母对应 EPS <3.10 元", "2026 年度派息率 >40% 或 <25%", "2027-06 前公告新的普通股股权融资/明显摊薄"],
+  "predictions": ["P-601838-01", "P-601838-02", "P-601838-03", "P-601838-04", "P-601838-05"],
+  "evidence_grade": "A",
+  "data_gaps": ["2026 三季报原文未直接核对（仅 deep 指标）", "2026Q4 为估算", "不良生成率季度明细未披露"],
+  "position_cap_pct": null,
+  "notes": "银行不做 FCF；以 RWA 增速 vs 留存资本、CET1、分红/资本为现金流等价指标"
+}

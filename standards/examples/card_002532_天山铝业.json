@@ -1,0 +1,81 @@
+{
+  "schema_version": "0.2.0",
+  "code": "002532",
+  "name": "天山铝业",
+  "as_of": "2026-12-30T13:36:00+08:00",
+  "versions": {
+    "policy_version": "0.1.0-draft",
+    "method_version": "0.3.0",
+    "protocol_version": "0.2.0",
+    "data_as_of": "2026-12-30"
+  },
+  "action": "WAIT",
+  "price": 9.98,
+  "currency": "CNY",
+  "buy_price": 11.63,
+  "buy_price_formula": "概率加权2年总回收 15.39 ÷ 1.15² = 11.63",
+  "hurdle_cover_pct": 12,
+  "hurdle_new_pct": 15,
+  "fair_value_base": 14.625,
+  "horizon_years": 2,
+  "scenarios": {
+    "bear": {
+      "probability": 0.3,
+      "end_value": 8.78,
+      "dividends_total": 1.63,
+      "total_return_pct": 4.3,
+      "annualized_pct": 2.1,
+      "assumption": "铝价 −15%：2027E EPS 1.35 × 6.5x；股息 1.63"
+    },
+    "base": {
+      "probability": 0.5,
+      "end_value": 14.625,
+      "dividends_total": 1.94,
+      "total_return_pct": 66.0,
+      "annualized_pct": 28.8,
+      "assumption": "铝价持平：2027E EPS 1.95 × 7.5x；股息 1.94（50% 分红承诺）"
+    },
+    "bull": {
+      "probability": 0.2,
+      "end_value": 17.85,
+      "dividends_total": 2.05,
+      "total_return_pct": 99.4,
+      "annualized_pct": 41.2,
+      "assumption": "2027E EPS 2.10 × 8.5x；股息 2.05"
+    }
+  },
+  "weighted_annualized_pct": 24.2,
+  "thesis": "模型上最便宜（2026E 5.2x、50% 分红承诺→9.5% 股息、负债率降至 38%）——但年报只有摘要（证据 B）且 50% 承诺/补税未核到原文；**证据补齐前不能 BUY**，补读后若属实，买入价 ≤11.6",
+  "core_drivers": [
+    "电解铝价差 × 140 万吨满产（2026-07 达产）",
+    "分红承诺（2026 年度累计 ≥50% 归母净利；中期已派 0.30 元）",
+    "税务（2026H1 补税）/负债率（45.4%→38.17%）与氧化铝自给"
+  ],
+  "max_risk": "2025 年报仅摘要（全文 PDF 扫描件）→ 证据 B；2026H1 补税与所得税率调整；曾氏家族控制/治理；北向 Q3 减持 27.73%；铝价周期；50% 分红承诺仅券商转述",
+  "vetoes": [
+    "2026 年报全文未读/审计意见非标 → 不得 BUY",
+    "2026 年度累计 DPS <0.70 元或派息率 <50%",
+    "2027E EPS <1.4 元或补税/处罚扩大",
+    "净负债率大幅上升"
+  ],
+  "kill_switch": [
+    "2026 归母 <75 亿",
+    "2026 年度累计派息率 <50%",
+    "新增税务追缴/处罚金额 >5 亿"
+  ],
+  "predictions": [
+    "P-002532-01",
+    "P-002532-02",
+    "P-002532-03",
+    "P-002532-04"
+  ],
+  "evidence_grade": "B",
+  "data_gaps": [
+    "2025 年报全文未读（仅摘要）→ 证据 B",
+    "50% 分红承诺未核到公告原文",
+    "2026H1 补税金额与性质未核",
+    "资本开支/FCF 明细未解析"
+  ],
+  "position_cap_pct": null,
+  "notes": "POLICY 未签字：position_cap 待定；证据 B：年报全文未读，禁止 BUY。"
+}

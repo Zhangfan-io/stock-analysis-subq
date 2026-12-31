@@ -194,14 +194,32 @@ def test_batch_persists_market_io_analysis_files_and_db(analysis_service, db_ses
     assert "代码" in header and "评分" in header and "报告编号" in header
 
 
-def test_single_execute_report_same_persistence(analysis_service, db_session, tmp_path):
-    pid, stock_ids = _seed(db_session, 1)
-    stock_id = stock_ids[0]
-    report = analysis_service.run_single(db_session, pid, stock_id, None)
-    assert report.status == "completed"
-    db_session.refresh(report)
-    snap = report.market_snapshot or {}
-    assert snap.get("info_fetcher_raw_text")
-    assert snap.get("market_io_paths", {}).get("raw")
+def test_retry_reruns_failed_report_and_persists(analysis_service, db_session, monkeypatch):
+    """一只股票 AI 断连失败 → 批量结束 → 重跑后该报告完整落库，计数回正。"""
+    pid, stock_ids = _seed(db_session, 2)
+    calls = {"n": 0}
+
+    def flaky(prompt, market_context, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise ConnectionError("RemoteDisconnected")
+        return _fake_ai_report()
+
+    monkeypatch.setattr(analysis_service.ai_provider, "generate_report", flaky)
+    batch, _ = analysis_service.create_batch(db_session, pid, stock_ids, None)
+    db_session.expire_all()
+    batch = db_session.get(BatchJob, batch.id)
+    assert batch.status == "completed"
+    assert (batch.success_count, batch.failed_count) == (1, 1)
+
+    batch, n = analysis_service.retry_unfinished(db_session, batch.id)
+    assert n == 1
+    db_session.expire_all()
+    batch = db_session.get(BatchJob, batch.id)
+    assert batch.status == "completed"
+    assert (batch.completed_count, batch.success_count, batch.failed_count) == (2, 2, 0)
+    reports = list(db_session.scalars(select(Report).where(Report.batch_job_id == batch.id)).all())
+    assert all(r.status == "completed" and r.parsed_payload for r in reports)
+    snap = reports[0].market_snapshot or {}
     raw_p = Path(snap["market_io_paths"]["raw"])
     assert raw_p.read_text(encoding="utf-8") == snap["info_fetcher_raw_text"]

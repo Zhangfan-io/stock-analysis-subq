@@ -1,0 +1,79 @@
+{
+  "schema_version": "0.2.0",
+  "code": "603444",
+  "name": "吉比特",
+  "as_of": "2026-12-30T13:36:00+08:00",
+  "versions": {
+    "policy_version": "0.1.0-draft",
+    "method_version": "0.3.0",
+    "protocol_version": "0.2.0",
+    "data_as_of": "2026-12-30"
+  },
+  "action": "WAIT",
+  "price": 335.15,
+  "currency": "CNY",
+  "buy_price": 293.86,
+  "buy_price_formula": "概率加权2年总回收 388.62 ÷ 1.15² = 293.86",
+  "hurdle_cover_pct": 12,
+  "hurdle_new_pct": 15,
+  "fair_value_base": 373.75,
+  "horizon_years": 2,
+  "scenarios": {
+    "bear": {
+      "probability": 0.25,
+      "end_value": 198.0,
+      "dividends_total": 36.0,
+      "total_return_pct": -30.2,
+      "annualized_pct": -16.4,
+      "assumption": "流水下滑/新游失败：2027E EPS 22.0 × 9.0x；股息合计 36"
+    },
+    "base": {
+      "probability": 0.5,
+      "end_value": 373.75,
+      "dividends_total": 41.0,
+      "total_return_pct": 23.8,
+      "annualized_pct": 11.2,
+      "assumption": "2027E EPS 29.9 × 12.5x；股息合计 41（72% 派息）"
+    },
+    "bull": {
+      "probability": 0.25,
+      "end_value": 448.0,
+      "dividends_total": 43.0,
+      "total_return_pct": 46.5,
+      "annualized_pct": 21.0,
+      "assumption": "新游/海外超预期：2027E EPS 32.0 × 14.0x；股息合计 43"
+    }
+  },
+  "weighted_annualized_pct": 7.7,
+  "thesis": "高 ROE（33%）、净现金、2025 派息率 78.4% 的游戏现金牛；但 Q3 流水/利润双降、2027 依赖新游，现价 335 仅对应 ~7.7% 概率加权年化——15% 买线 294",
+  "core_drivers": [
+    "存量游戏流水（问道手游 Q3 3.83 亿 −10.5%；杖剑传说大陆 Q3 3.25 亿 环比 −12.4%）",
+    "海外收入（9M 10.95 亿 +86.27%，占比 27.6%）与新游（失落城堡2/甄嬛传/大圣牌）",
+    "分红（2026 前三季 11.48 亿、派息率 72.44%）"
+  ],
+  "max_risk": "Q3 营收 −10.07%/归母 −13.34%，老游戏自然回落；新游流水不确定；单品依赖（问道/杖剑）；监管与版号；2027 年增速仅 ~9%",
+  "vetoes": [
+    "2026 年度 DPS <17 元或派息率 <60%",
+    "2027E 一致 EPS <26 元",
+    "核心产品季度流水同比 −20% 以上",
+    "OCF/净利 <0.8"
+  ],
+  "kill_switch": [
+    "2026 归母 <17.5 亿",
+    "2026 年度派息率 <50%",
+    "2027E 一致 EPS <26 元"
+  ],
+  "predictions": [
+    "P-603444-01",
+    "P-603444-02",
+    "P-603444-03"
+  ],
+  "evidence_grade": "A",
+  "data_gaps": [
+    "2026Q4 新游/费用明细未出",
+    "2027 新游流水不可预测",
+    "2026 全年 DPS 未定（已宣派 16 元）"
+  ],
+  "position_cap_pct": null,
+  "notes": "POLICY 未签字：position_cap 待定；"
+}

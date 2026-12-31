@@ -1,0 +1,79 @@
+{
+  "schema_version": "0.2.0",
+  "code": "600938",
+  "name": "中国海油",
+  "as_of": "2026-12-30T13:36:00+08:00",
+  "versions": {
+    "policy_version": "0.1.0-draft",
+    "method_version": "0.3.0",
+    "protocol_version": "0.2.0",
+    "data_as_of": "2026-12-30"
+  },
+  "action": "WAIT",
+  "price": 31.4,
+  "currency": "CNY",
+  "buy_price": 23.85,
+  "buy_price_formula": "概率加权2年总回收 31.54 ÷ 1.15² = 23.85",
+  "hurdle_cover_pct": 12,
+  "hurdle_new_pct": 15,
+  "fair_value_base": 29.45,
+  "horizon_years": 2,
+  "scenarios": {
+    "bear": {
+      "probability": 0.25,
+      "end_value": 18.4,
+      "dividends_total": 2.5,
+      "total_return_pct": -33.4,
+      "annualized_pct": -18.4,
+      "assumption": "布伦特 $60：2027E EPS 2.3 × 8.0x；股息 2.5"
+    },
+    "base": {
+      "probability": 0.5,
+      "end_value": 29.45,
+      "dividends_total": 2.85,
+      "total_return_pct": 2.9,
+      "annualized_pct": 1.4,
+      "assumption": "布伦特 $70–75：2027E EPS 3.10 × 9.5x；股息 2.85"
+    },
+    "bull": {
+      "probability": 0.25,
+      "end_value": 37.5,
+      "dividends_total": 3.15,
+      "total_return_pct": 29.5,
+      "annualized_pct": 13.8,
+      "assumption": "布伦特 $85：2027E EPS 3.75 × 10.0x；股息 3.15"
+    }
+  },
+  "weighted_annualized_pct": 0.2,
+  "thesis": "最低成本的海上油气龙头、分红承诺 ≥45%、资产负债表最强；但 2026 年 $86 的布伦特是周期高位，现价 31.40 已按“高油价持平”定价——15% 买线 23.9，等",
+  "core_drivers": [
+    "布伦特油价（9M 均价 $88.86，同比 +27.1%）",
+    "产量（9M 593.7 百万桶油当量，+2.7%）与桶油成本 $30.57（+11.8%）",
+    "股息支付率 ≥45%（2025–2027 承诺）"
+  ],
+  "max_risk": "油价回到 $60–75 均值（2027E EPS 降至 2.3–3.1）；成本 +11.8%、资本支出 +4.5%；Q3 资产减值 72.43 亿；年报全文仅摘要（证据 B）",
+  "vetoes": [
+    "年度总 DPS <1.2 元或派息率 <45%",
+    "布伦特连续两季 <$60",
+    "桶油成本 >$35 / 资本开支失控",
+    "证据等级 B 未解除前不得 BUY"
+  ],
+  "kill_switch": [
+    "2026 归母 <1,500 亿",
+    "2026 年度总 DPS <1.40 元",
+    "2027E 一致 EPS <2.8 元"
+  ],
+  "predictions": [
+    "P-600938-01",
+    "P-600938-02",
+    "P-600938-03"
+  ],
+  "evidence_grade": "B",
+  "data_gaps": [
+    "2025 年报全文未读（扫描件）→ 证据 B",
+    "2026 全年油价/产量/成本未定",
+    "2026Q3 减值是否持续未知"
+  ],
+  "position_cap_pct": null,
+  "notes": "POLICY 未签字：position_cap 待定；证据 B：年报全文未读，禁止 BUY。"
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "report_frontmatter.schema.json",
+  "title": "持仓分析报告 front-matter v3（round_02 起）",
+  "description": "在既有 v2（date/model/thesis_status/task/proposals/sources）基础上新增 versions 对象。旧报告（无 versions）按 v2 规则豁免，不追溯；round_02 起的新报告必须带 versions。",
+  "type": "object",
+  "required": ["date", "model", "thesis_status", "versions"],
+  "properties": {
+    "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "model": {"type": "string", "minLength": 1},
+    "thesis_status": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {"type": "string", "enum": ["intact", "watch", "broken", "unknown"]}
+    },
+    "task": {"type": "string", "enum": ["review", "quarterly", "alert_triage"]},
+    "proposals": {"type": "array"},
+    "sources": {"type": "array"},
+    "versions": {
+      "type": "object",
+      "required": ["policy_version", "method_version", "protocol_version", "data_as_of"],
+      "properties": {
+        "policy_version": {"type": "string"},
+        "method_version": {"type": "string", "const": "0.3.0"},
+        "protocol_version": {"type": "string"},
+        "data_as_of": {"type": "string", "minLength": 10}
+      }
+    }
+  }
+}

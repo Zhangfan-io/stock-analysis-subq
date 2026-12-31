@@ -47,3 +47,14 @@ def test_batch_analyze_allows_five_when_env_is_five(monkeypatch):
     with pytest.raises(ValidationError):
         BatchAnalyzeRequest(prompt_version_id=1, stock_ids=[1, 2, 3, 4, 5, 6])
     get_settings.cache_clear()
+
+
+def test_batch_analyze_unique_ids_count_toward_cap(monkeypatch):
+    from app.config import get_settings
+    from app.schemas import BatchAnalyzeRequest
+
+    monkeypatch.setenv("MAX_BATCH_ANALYZE_STOCKS", "3", prepend=False)
+    get_settings.cache_clear()
+    req = BatchAnalyzeRequest(prompt_version_id=1, stock_ids=[1, 1, 2, 3])
+    assert req.stock_ids == [1, 2, 3]
+    get_settings.cache_clear()

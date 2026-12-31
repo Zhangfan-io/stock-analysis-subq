@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-30",
+  "model": "DeepSeek V4.1 Flash 1214 (OpenCode)",
+  "task": "review",
+  "thesis_status": {"601318": "unknown", "601601": "unknown", "02601.HK": "unknown", "02628.HK": "unknown"},
+  "versions": {
+    "policy_version": "0.1.0-draft",
+    "method_version": "0.3.0",
+    "protocol_version": "0.2.0",
+    "data_as_of": "2026-12-30"
+  },
+  "proposals": [],
+  "sources": ["data/analysis/context_2026-12-30.md"]
+}

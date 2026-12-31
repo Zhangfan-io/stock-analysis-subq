@@ -1,0 +1,61 @@
+{
+  "round_id": "round_02_pilot_2026-12-30",
+  "created_at": "2026-12-30T16:05:00+08:00",
+  "status": "retro-stamped",
+  "versions": {
+    "policy_version": "0.1.0-draft",
+    "method_version": "0.2.0",
+    "protocol_version": "0.1.0",
+    "schema_version": "0.2.0"
+  },
+  "model": "DeepSeek V4.1 Flash 1214 (OpenCode) — 对标的是能力层级，不保证复现同一采样",
+  "data_snapshot": {
+    "as_of": "2026-12-30",
+    "path": "a-share-value-screen/output/round_02_pilot_2026-12-30/snapshot",
+    "sha256": "0c71e4ca8c196ae8d6bbebe8906edc697cc7b9a879b2cec7a9f6debee5446f3b",
+    "files_count": 27,
+    "note": "sha256 = sorted(relpath:sha256) 的 sha256；快照来自 refresh_2026-12-30 与 data/analysis/context_2026-12-30.json 的只读复制；含另一窗口 15:19 审计产出"
+  },
+  "lock": {
+    "sha256": "40ccd22f45bb9e52028ae1e9ba840dc7619f4a861d756b0e1e58802bb8c9ae5b",
+    "locked_at": "2026-12-30T14:32:59",
+    "note": "round_01 严格版评分锁定哈希（来自 snapshot/locked_round_01.json；本试点未改其分数/判定，只读引用）"
+  },
+  "artifacts": [
+    "a-share-value-screen/output/round_02_pilot_2026-12-30/README.md",
+    "a-share-value-screen/output/round_02_pilot_2026-12-30/01_portfolio_risk_2026-12-30.md",
+    "a-share-value-screen/output/round_02_pilot_2026-12-30/02_thesis_interview_4_holdings.md",
+    "a-share-value-screen/output/round_02_pilot_2026-12-30/02_thesis_template.json",
+    "a-share-value-screen/output/round_02_pilot_2026-12-30/cards/card_002128_电投能源.md",
+    "a-share-value-screen/output/round_02_pilot_2026-12-30/cards/card_601838_成都银行.md",
+    "a-share-value-screen/output/round_02_pilot_2026-12-30/cards/card_601318_中国平安.md",
+    "a-share-value-screen/output/round_02_pilot_2026-12-30/top10_baseline_2026-12-30.md",
+    "a-share-value-screen/output/round_02_pilot_2026-12-30/predictions_2026-12-30.json",
+    "a-share-value-screen/output/round_02_pilot_2026-12-30/round_02_method.md",
+    "a-share-value-screen/output/round_02_pilot_2026-12-30/regression_cases_2026-12-30.md"
+  ],
+  "artifact_sha256": {
+    "README.md": "e5e43a5c9e31de2a52ff5d72950619da5f1b32e41e8e894393750d7dcee140f9",
+    "01_portfolio_risk_2026-12-30.md": "3842d2ed920846b010f219bd345a33b2a7f322ef4cd2ce40304c703634ba1b44",
+    "02_thesis_interview_4_holdings.md": "88d5e695a68850c0b108cfb959454cb90444884956886ebf2deb9ccffac525c5",
+    "02_thesis_template.json": "5ad20e8a73cf084d728e7b7b3fdc0ca5c5f71d833515ec08e4006dcce89544f2",
+    "cards/card_002128_电投能源.md": "9038d02b044e9ecb94e05af8374634487056dd85c2313495e48de0c2ee831517",
+    "cards/card_601838_成都银行.md": "5d16723a40102f151de112129b635ded708f8580acbe9d5d749dac844bfd4b0e",
+    "cards/card_601318_中国平安.md": "299ba6002faef3790b99603709d3937d14807a6aa755ebcfb7bff2832c84f09f",
+    "top10_baseline_2026-12-30.md": "0f6f4c2caed7d09315d5d3518a20d2b942c4a14a9d8786a342847052c9971d42",
+    "predictions_2026-12-30.json": "2be64267c2e1184e60554ae58270cbe61bfc4b791b6589f4fc6c8752f7c8a6af",
+    "round_02_method.md": "207fb99874af6725e058b3be5137c5c3d402133da37585858826b58c0e0be915",
+    "regression_cases_2026-12-30.md": "832c356ad8693f8bd3368b36f25d701045ceba86647986fea598010ae1407faf"
+  },
+  "known_limitations": [
+    "试点产物（15:20–15:35）产生在 standards/ 建立（16:00 后）之前，版本号是事后补标（retro-stamped）",
+    "POLICY 未签字（v0.1.0-draft）：12%/15% 门槛、17.5% 目标、仓位上限均为临时口径",
+    "三只决策卡的预测为单页情景模型（非完整三表模型）；概率 25/50/50/25 为主观假设",
+    "行情为 2026-12-30 盘中快照（11:27 / 13:32–13:36），非收盘价；2026 年报未出",
+    "round_01 年报审计在 15:19 才完成（本试点只读引用其快照）；发布门禁要求未来轮次在发布前完成审计",
+    "业务代码未改：alerts.py 两套单票上限、港股手数、12/16/18 脚本口径与新闻过滤等仍在 METHOD §10 backlog",
+    "Top10 基准（top10_baseline）为快速迭代产物：8 只新增卡的概率/倍数为本卡主观假设；中国海油/天山铝业证据 B；价格盘中快照"
+  ],
+  "note": "pilot 轮锁定版本：policy 0.1.0-draft / method 0.2.0 / protocol 0.1.0（retro-stamped）；后续迭代 2（代码修复、Top10 基准、禁用评论来源）见 standards VERSIONS.json（method 0.3.0 / protocol 0.2.0）与 pilot README 迭代 2 节",
+  "updated_at": "2026-12-30T17:05:00+08:00"
+}

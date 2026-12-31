@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "round_manifest.schema.json",
+  "title": "round_02 轮次 manifest",
+  "description": "每轮开始（或事后补标）记录版本、数据哈希与锁盘；轮中不得修改版本号。",
+  "type": "object",
+  "required": ["round_id", "created_at", "status", "versions", "data_snapshot"],
+  "properties": {
+    "round_id": {"type": "string", "minLength": 4},
+    "created_at": {"type": "string", "minLength": 10},
+    "status": {"type": "string", "enum": ["draft", "frozen", "locked", "published", "retro-stamped", "aborted"]},
+    "versions": {
+      "type": "object",
+      "required": ["policy_version", "method_version", "protocol_version", "schema_version"],
+      "properties": {
+        "policy_version": {"type": "string"},
+        "method_version": {"type": "string"},
+        "protocol_version": {"type": "string"},
+        "schema_version": {"type": "string"}
+      }
+    },
+    "model": {"type": "string"},
+    "data_snapshot": {
+      "type": "object",
+      "required": ["as_of", "sha256"],
+      "properties": {
+        "as_of": {"type": "string"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "path": {"type": "string"},
+        "files_count": {"type": "integer", "minimum": 0}
+      }
+    },
+    "prompt_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "lock": {
+      "type": "object",
+      "required": ["sha256"],
+      "properties": {
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "locked_at": {"type": "string"},
+        "note": {"type": "string"}
+      }
+    },
+    "artifacts": {"type": "array", "items": {"type": "string"}},
+    "known_limitations": {"type": "array", "items": {"type": "string"}},
+    "note": {"type": "string"}
+  }
+}

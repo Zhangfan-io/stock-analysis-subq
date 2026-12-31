@@ -1,0 +1,32 @@
+{
+  "schema_version": "0.2.0",
+  "code": "002128",
+  "name": "电投能源",
+  "as_of": "2026-12-30T13:36:00+08:00",
+  "versions": {"policy_version": "0.1.0-draft", "method_version": "0.3.0", "protocol_version": "0.2.0", "data_as_of": "2026-12-30"},
+  "action": "WAIT",
+  "price": 26.50,
+  "currency": "CNY",
+  "buy_price": 24.26,
+  "buy_price_formula": "概率加权2年总回收 32.09 ÷ (1+15%)^2 = 24.26",
+  "hurdle_cover_pct": 12,
+  "hurdle_new_pct": 15,
+  "fair_value_base": 29.44,
+  "horizon_years": 2,
+  "scenarios": {
+    "bear": {"probability": 0.25, "end_value": 19.04, "dividends_total": 3.17, "total_return_pct": -16.2, "annualized_pct": -8.4, "assumption": "2027E EPS 2.72 × PE 7.0x；派息率55%"},
+    "base": {"probability": 0.5, "end_value": 29.44, "dividends_total": 4.24, "total_return_pct": 27.1, "annualized_pct": 12.7, "assumption": "2027E EPS 3.68 × PE 8.0x；派息率60%"},
+    "bull": {"probability": 0.25, "end_value": 34.26, "dividends_total": 4.51, "total_return_pct": 46.3, "annualized_pct": 21.0, "assumption": "2027E EPS 4.03 × PE 8.5x；派息率60%"}
+  },
+  "weighted_annualized_pct": 10.0,
+  "thesis": "煤电铝一体化 + 2026 年电解铝量增 + 60% 分红规划；现价已计入大部分量价齐升，等 ≤24.3 元",
+  "core_drivers": ["电解铝价差（售价−氧化铝/电力成本）× 销量", "煤炭长协价 × 销量", "2026–28 年分红率约 60%"],
+  "max_risk": "铝价/氧化铝价差回落叠加高基数；股本摊薄与资本开支回升",
+  "vetoes": ["2026 年报或 2027Q1 归母 <85 亿", "DPS <1.5 元或分红率 <50%", "OCF/归母 <0.7"],
+  "kill_switch": ["2026 年归母 <85 亿", "2026 年度派息率 <50% 或 DPS <1.5 元", "2026 年 OCF/归母 <1.0 或投资活动现金流出 >60 亿"],
+  "predictions": ["P-002128-01", "P-002128-02", "P-002128-03", "P-002128-04", "P-002128-05"],
+  "evidence_grade": "A",
+  "data_gaps": ["2026–2028 分红规划原文未核对（券商转述）", "2026 三季报原文未直接核对", "少数股东权益对各业务盈利的折算未精算"],
+  "position_cap_pct": null,
+  "notes": "仓位上限待 POLICY 签字（10% 硬上限或 17.5% 目标，见 POLICY.md P1）"
+}

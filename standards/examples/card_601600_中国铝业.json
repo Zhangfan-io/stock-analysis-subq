@@ -1,0 +1,78 @@
+{
+  "schema_version": "0.2.0",
+  "code": "601600",
+  "name": "中国铝业",
+  "as_of": "2026-12-30T13:36:00+08:00",
+  "versions": {
+    "policy_version": "0.1.0-draft",
+    "method_version": "0.3.0",
+    "protocol_version": "0.2.0",
+    "data_as_of": "2026-12-30"
+  },
+  "action": "WAIT",
+  "price": 7.56,
+  "currency": "CNY",
+  "buy_price": 7.15,
+  "buy_price_formula": "概率加权2年总回收 9.46 ÷ 1.15² = 7.15",
+  "hurdle_cover_pct": 12,
+  "hurdle_new_pct": 15,
+  "fair_value_base": 8.78,
+  "horizon_years": 2,
+  "scenarios": {
+    "bear": {
+      "probability": 0.3,
+      "end_value": 5.7,
+      "dividends_total": 0.85,
+      "total_return_pct": -13.4,
+      "annualized_pct": -6.9,
+      "assumption": "铝价 −15%：2027E EPS 0.95 × 6.0x；股息 0.85"
+    },
+    "base": {
+      "probability": 0.5,
+      "end_value": 8.78,
+      "dividends_total": 0.98,
+      "total_return_pct": 29.1,
+      "annualized_pct": 13.6,
+      "assumption": "铝价高位持平：2027E EPS 1.35 × 6.5x；股息 0.98"
+    },
+    "bull": {
+      "probability": 0.2,
+      "end_value": 12.0,
+      "dividends_total": 1.05,
+      "total_return_pct": 72.6,
+      "annualized_pct": 31.4,
+      "assumption": "2027E EPS 1.50 × 8.0x；股息 1.05"
+    }
+  },
+  "weighted_annualized_pct": 11.8,
+  "thesis": "全球铝业龙头 + 2026 年盈利已翻倍（9M 179 亿），2026E PE 5.75x、前瞻股息 ~6.4%；但这是周期高位，给 6.5x 正常化倍数，现价离 15% 买线还差 5%",
+  "core_drivers": [
+    "电解铝价格 × 产量（9M 原铝 608 万吨）",
+    "氧化铝自用比例提升（外销减量）与成本",
+    "海外并购（巴西铝业 68.6%）与资本开支"
+  ],
+  "max_risk": "盈利在周期高位（2026 9M 归母 +64.8%）；巴西收购/海外资本开支与少数股东分流；Q4 减值；氧化铝价格波动",
+  "vetoes": [
+    "2026 年度 DPS <0.35 元或派息率 <30%",
+    "2027E 扣非 EPS <1.0 元",
+    "海外并购导致净负债率大幅上升 / 重大减值"
+  ],
+  "kill_switch": [
+    "2026 归母 <190 亿",
+    "2026 年度派息率 <30%",
+    "2027Q1 单季归母 <35 亿"
+  ],
+  "predictions": [
+    "P-601600-01",
+    "P-601600-02",
+    "P-601600-03"
+  ],
+  "evidence_grade": "A",
+  "data_gaps": [
+    "2025 年报现金流量表明细未完整核对（只核对到分红/分季度数据）",
+    "巴西铝业交割与并表影响未量化",
+    "deep EPS 数据错误原因待查"
+  ],
+  "position_cap_pct": null,
+  "notes": "POLICY 未签字：position_cap 待定；"
+}

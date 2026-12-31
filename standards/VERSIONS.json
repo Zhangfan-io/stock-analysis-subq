@@ -1,0 +1,38 @@
+{
+  "updated_at": "2026-12-30",
+  "policy": {
+    "version": "0.1.0-draft",
+    "status": "pending_user_signature",
+    "file": "POLICY.md",
+    "owner": "user",
+    "note": "待用户选择：单票上限口径 / 70-30 落地路径 / 再平衡 vs 逻辑优先（另有门槛、持股数、回撤、A+H 合并规则）。P6 已加入：不参考股评/雪球/论坛/评论区/自媒体观点（用户 2026-12-30 明确）。"
+  },
+  "method": {
+    "version": "0.3.0",
+    "status": "active",
+    "file": "METHOD.md",
+    "owner": "user-approved",
+    "approved_at": "2026-12-30",
+    "note": "v0.3.0：禁用股评/雪球/论坛/评论区/自媒体观点（S4 禁用来源）；B 级不得 BUY；EPS 必须与年报勾稽；数据口径与回归 R01–R17"
+  },
+  "protocol": {
+    "version": "0.2.0",
+    "status": "active",
+    "file": "PROTOCOL.md",
+    "owner": "user-approved",
+    "approved_at": "2026-12-30",
+    "note": "v0.2.0：新增原则 11——禁止参考股评、雪球、股吧、论坛、评论区、大V/自媒体观点（不采信/不引用，即使当反指）"
+  },
+  "schemas": {
+    "version": "0.2.0",
+    "path": "schemas/",
+    "validator": "scripts/validate.py",
+    "note": "schema 结构 0.2.0 未变；versions.method_version 常量随 METHOD 升至 0.3.0"
+  },
+  "pilot_round": {
+    "round_id": "2026-12-30",
+    "manifest": "rounds/2026-12-30/manifest.json",
+    "rollout": "a-share-value-screen/output/round_02_pilot_2026-12-30/",
+    "note": "试点轮产物先于 standards 产生，轮次 manifest 锁定当时版本 policy 0.1.0-draft / method 0.2.0 / protocol 0.1.0（retro-stamped）；examples 与 top10_baseline 为最新版本（method 0.3.0 / protocol 0.2.0）"
+  }
+}

@@ -1,0 +1,280 @@
+{
+ "generated_at": "2026-12-30T15:50:03",
+ "note": "回归测试用只读事实快照；来源=round_02_pilot snapshot + a-share-value-screen/data/fhps_2025a.csv & fhps_2026h1.csv。",
+ "r01_new_industry_300832": {
+  "fy2025_cash_per_share": 1.2,
+  "has_2026h1_row": false,
+  "fy2025_ex_dates": [
+   "2026-05-27"
+  ],
+  "price": 61.52,
+  "expected_ttm_dps": 1.2,
+  "expected_yield_pct": 1.95,
+  "old_report_div_pct": 3.9,
+  "bug_note": "旧自选股报告写 3.90%（2025 末期 1.20 + 2026 中期 1.20）；fhps_2026h1 无 300832，实际只有一笔 1.20"
+ },
+ "r02_pingan_601318": {
+  "fy2025_net_profit_yi": 1347.78,
+  "fy2025_dividend_total_yi": 488.91,
+  "fy2025_dps": 2.7,
+  "fy2025_interim_dps": 0.95,
+  "fy2025_final_dps": 1.75,
+  "opat_2025_yi": 1344.15,
+  "expected_payout_pct": 36.28,
+  "old_payout_pct": 20.0,
+  "bug_note": "旧 evidence 的 payout_2025_pct 只用了年度末期 1.75，漏了中期 0.95"
+ },
+ "r03_diantou_002128": {
+  "fy2025_interim_dps": 0.3,
+  "fy2025_annual_dps": 1.0,
+  "fy2025_total_dps": 1.3,
+  "shares_2025_yi": 22.41573493,
+  "fy2025_net_profit_yi": 54.1909,
+  "expected_payout_pct": 53.77,
+  "price": 26.5,
+  "static_old_yield_pct": 3.77,
+  "correct_fy2025_yield_pct": 4.91,
+  "old_payout_pct": 34.3
+ },
+ "r04_diantou_consensus": {
+  "em_mean_2026": 3.02,
+  "em_n": 2,
+  "em_min": 2.6,
+  "em_max": 3.44,
+  "reports": [
+   {
+    "institution": "开源证券",
+    "date": "2026-10-26",
+    "eps2026": 3.44,
+    "eps2027": 3.82
+   },
+   {
+    "institution": "开源证券",
+    "date": "2026-09-30",
+    "eps2026": 3.44,
+    "eps2027": 3.82
+   },
+   {
+    "institution": "国盛证券",
+    "date": "2026-09-18",
+    "eps2026": 2.6,
+    "eps2027": 2.69
+   }
+  ],
+  "kaiyuan_eps2026": 3.44,
+  "guosheng_eps2026": 2.6,
+  "shares_now_yi": 31.26,
+  "guosheng_implied_np_yi": 81.28,
+  "np_9m_2026_yi": 76.85,
+  "q3_single_np_2026_yi": 23.92,
+  "expected_implied_pe26_kaiyuan": 7.7,
+  "bug_note": "东财一致 3.02=(开源3.44+国盛2.60)/2；国盛2.60≈其4月3.64×22.42/31.26，按新股本折算旧预测、未更新9M；n=2 不作估值锚"
+ },
+ "r05_chengdu_601838": {
+  "fy2025_dps": 0.921,
+  "fy2026h1_dps": 0.489,
+  "ttm_sum_dps": 1.41,
+  "ttm_sum_yield_pct": 6.44,
+  "fy2025_payout_pct_reported": 30.04,
+  "fy2026h1_payout_pct_reported": 30.02,
+  "price": 21.88,
+  "eps_base_2026": 3.2,
+  "payout_base": 0.3,
+  "normalized_dps": 0.96,
+  "normalized_yield_pct": 4.39,
+  "bug_note": "6.44%=(0.921+0.489)/21.88 把两个年度/半年度派息相加；30%派息率正常化后约4.4%"
+ },
+ "r06_r07_alerts": {
+  "fx_hkd_cny": 0.8496,
+  "policy": {
+   "stock_target": 0.7,
+   "bond_target": 0.3,
+   "stock_target_pct": 70.0,
+   "bond_target_pct": 30.0,
+   "single_stock_cap": 0.1,
+   "single_stock_cap_pct": 10.0,
+   "single_stock_cap_multiple": 2.0,
+   "rebalance_rule": "quarterly_last_trading_day",
+   "ex_dividend_lookahead_days": 14
+  },
+  "holdings": [
+   {
+    "code": "601318",
+    "name": "中国平安",
+    "currency": "CNY",
+    "shares": 9700.0,
+    "price": 56.08,
+    "market_value_cny": 543976.0,
+    "weight_pct": 74.35
+   },
+   {
+    "code": "601601",
+    "name": "中国太保",
+    "currency": "CNY",
+    "shares": 3000.0,
+    "price": 32.53,
+    "market_value_cny": 97590.0,
+    "weight_pct": 13.34
+   },
+   {
+    "code": "02601.HK",
+    "name": "中国太保",
+    "currency": "HKD",
+    "shares": 3000.0,
+    "price": 27.48,
+    "market_value_cny": 70041.02,
+    "weight_pct": 9.57
+   },
+   {
+    "code": "02628.HK",
+    "name": "中国人寿",
+    "currency": "HKD",
+    "shares": 1000.0,
+    "price": 23.58,
+    "market_value_cny": 20033.57,
+    "weight_pct": 2.74
+   }
+  ],
+  "board_lots": {
+   "02601.HK": 200,
+   "02628.HK": 1000
+  },
+  "expected_lot_rounded_order_shares": {
+   "02601.HK": 0,
+   "02628.HK": 2000
+  },
+  "tool_plan_order_shares": {
+   "601318": 8300,
+   "601601": 700,
+   "02601.HK": 133,
+   "02628.HK": 2652
+  },
+  "tool_plan_target_sum_pct": 40.0,
+  "expected_target_sum_pct_if_cap_rule_consistent": 70.0
+ },
+ "r08_jilin_601518": {
+  "research_ok": false,
+  "research_error": "KeyError: 'infoCode'",
+  "derived_institution_count_6m": 0,
+  "evidence_grade": "C",
+  "verdict": "watch",
+  "bug_note": "接口 KeyError 被当成 0 研报 → C 级/watch；正确做法：UNKNOWN，不据此触发门槛"
+ },
+ "r09_news_false_positives": [
+  {
+   "code": "002001",
+   "name": "新 和 成",
+   "keywords": [
+    "ST"
+   ],
+   "title": "最强厄尔尼诺来了 健身族先“抗压”？",
+   "date": "2026-12-18 08:39:04"
+  },
+  {
+   "code": "600030",
+   "name": "中信证券",
+   "keywords": [
+    "减持"
+   ],
+   "title": "超级牛散章建平的2026：减持寒武纪、撤出光通信 加码锗与PCB",
+   "date": "2026-12-29 12:44:14"
+  },
+  {
+   "code": "601877",
+   "name": "正泰电器",
+   "keywords": [
+    "立案",
+    "违规"
+   ],
+   "title": "突发！75亿算力芯片概念股实控人等涉嫌信披违法违规遭证监会立案|盘后公告集锦",
+   "date": "2026-12-11 20:18:53"
+  },
+  {
+   "code": "002602",
+   "name": "世纪华通",
+   "keywords": [
+    "ST"
+   ],
+   "title": "传媒行业资金流出榜：世纪华通等9股净流出资金超5000万元",
+   "date": "2026-12-17 17:40:00"
+  },
+  {
+   "code": "600461",
+   "name": "洪城环境",
+   "keywords": [
+    "ST"
+   ],
+   "title": "【盘中播报】23只股长线走稳 站上年线",
+   "date": "2026-12-25 14:29:00"
+  }
+ ],
+ "r10_foreign_aluminum_601600": {
+  "foreign_ratio_sum": 27.25,
+  "top10_names": [
+   "中国铝业集团有限公司",
+   "香港中央结算(代理人)有限公司",
+   "香港中央结算有限公司",
+   "包头铝业(集团)有限责任公司",
+   "中铝海外控股有限公司",
+   "中信证券-华融瑞通股权投资管理有限公司-中信证券-长风单一资产管理计划"
+  ],
+  "h_share_nominee_pct": 22.95,
+  "northbound_a_pct": 4.3,
+  "bug_note": "27.25=22.95(H股代理人)+4.30(陆股通)，不应合并称外资/北向"
+ },
+ "r11_coverage_summary": {
+  "low_cov_n": 36,
+  "low_cov_strict_keep": 0,
+  "low_cov_coarse_keep": 19,
+  "low_cov_coarse_keep_to_watch": 18,
+  "low_cov_coarse_keep_to_reject": 1,
+  "verdict_changes": 51,
+  "low_cov_changes": 23,
+  "high_cov_coarse_keep": 51,
+  "high_cov_kept_keep": 25,
+  "bug_note": "严格版摘要写'硬门槛拦下 0 只'，实际低覆盖股无一只 keep，其中 19 只粗筛为 keep（18→watch，1→reject）"
+ },
+ "r12_monotonicity": {
+  "max_nonkeep_final": 81.1,
+  "max_nonkeep_name": "天山铝业",
+  "max_nonkeep_verdict": "watch",
+  "min_keep_final": 72.6,
+  "min_keep_name": "百隆东方",
+  "bug_note": "watch 81.1（天山铝业）排在 keep 72.6（百隆东方）之前；且招商证券 agent 排46→final 30 靠旧量化分"
+ },
+ "r13_annual_coverage": {
+  "rows": 100,
+  "annual_ok": 100,
+  "annual_full": 94,
+  "annual_summary": 6,
+  "audit_standard_true": 100,
+  "note": "round_01 14:32 严格版发布时未读年报；15:19 审计才补到 100/100（94 全文+6 摘要）"
+ },
+ "r14_dividend_tables": {
+  "fhps_2026h1_rows": 1061,
+  "pre_disclosure_rows": 163,
+  "pre_disclosure_with_cash": 0,
+  "implemented_with_cash_rows": 875,
+  "pending_with_cash_rows": 13,
+  "pending_names": [
+   "中信建投",
+   "中信证券",
+   "新乳业",
+   "南网能源",
+   "华电国际",
+   "南网科技",
+   "春立医疗",
+   "北京银行",
+   "光大银行",
+   "中国化学",
+   "新奥股份",
+   "中金公司",
+   "齐鲁银行"
+  ],
+  "citic_600030_fy2025_dps": 0.41,
+  "citic_600030_2026h1_plan_dps": 0.42699999999999994,
+  "citic_600030_2026h1_status": "股东大会决议通过",
+  "citic_600030_implemented_only_dps": 0.41,
+  "bug_note": "'2026中期分红1061条' 含163条预披露(无现金)；13条已通过未实施(如中信证券0.427元)被计入TTM"
+ }
+}

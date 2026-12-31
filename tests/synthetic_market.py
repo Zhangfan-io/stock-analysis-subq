@@ -54,5 +54,8 @@ class SyntheticMarketDataService(MarketDataService):
     def fetch_history(self, stock_code: str, start: date, end: date) -> pd.DataFrame:
         return make_synthetic_daily(stock_code, start, end)
 
+    def fetch_history_with_source(self, stock_code: str, start: date, end: date) -> tuple[pd.DataFrame, str]:
+        return self.fetch_history(stock_code, start, end), "合成日线"
+
     def fetch_benchmark_history(self, benchmark_code: str, start: date, end: date) -> pd.DataFrame:
         return make_synthetic_daily(f"BM:{benchmark_code}", start, end)

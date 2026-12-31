@@ -5,12 +5,21 @@ __pycache__/
 .venv/
 venv/
 .env
+.env.local
 data/app.db
 # 旧版目录（若本地仍有可手动清理）
 data/market_io/
 data/analysis_reports/
-# 按日落盘：data/YYYY-MM-DD/info/（行情 raw/processed 与 AI 分析 txt 同目录）
+# 按日落盘：data/YYYY-MM-DD/info/
 data/20??-??-??/
 *.log
+stock_fetcher_debug.log
 batch_results/
-.env.*
+.pytest_cache/
+_qa_tmp/
+# 运行期缓存 / 个人数据（不入库）
+data/cache/
+data/analysis/
+data/tasks/
+.claude/launch.json
+.ai/
