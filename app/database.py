@@ -47,11 +47,19 @@ Base = declarative_base()
 # 旧库增量补列（create_all 不会给已存在的表加列）：表 → [(列名, 列定义)]
 _ADDED_COLUMNS: dict[str, list[tuple[str, str]]] = {
     "reports": [("user_note", "TEXT")],
-    "prompt_versions": [("web_search", "BOOLEAN DEFAULT 0"), ("deep_think", "BOOLEAN DEFAULT 1")],
+    "prompt_versions": [
+        ("web_search", "BOOLEAN DEFAULT 0"),
+        ("deep_think", "BOOLEAN DEFAULT 1"),
+        ("purpose", "VARCHAR(20) DEFAULT 'backtest'"),
+    ],
     "backtest_results": [
         ("benchmark_return_pct", "FLOAT"),
         ("buy_trade_date", "DATE"),
         ("buy_price", "FLOAT"),
+        ("avg_exit_price", "FLOAT"),
+        ("avg_return_pct", "FLOAT"),
+        ("high_exit_price", "FLOAT"),
+        ("high_return_pct", "FLOAT"),
     ],
     "holdings": [
         ("fx_rate", "FLOAT"),

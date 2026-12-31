@@ -49,9 +49,14 @@ def test_init_schema_adds_missing_columns_to_old_db_once(tmp_path):
         "reports.user_note",
         "prompt_versions.web_search",
         "prompt_versions.deep_think",
+        "prompt_versions.purpose",
         "backtest_results.benchmark_return_pct",
         "backtest_results.buy_trade_date",
         "backtest_results.buy_price",
+        "backtest_results.avg_exit_price",
+        "backtest_results.avg_return_pct",
+        "backtest_results.high_exit_price",
+        "backtest_results.high_return_pct",
     ])
     with engine.connect() as conn:
         row = conn.execute(text("SELECT web_search, deep_think FROM prompt_versions WHERE id = 1")).one()

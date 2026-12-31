@@ -562,7 +562,7 @@ def test_manual_backtest_network_error_fails(real_db):
 
 
 def test_auto_backtest_network_error_stays_pending_then_defers(real_db):
-    """维护环遇到断网不能把 30/40/50 判死：保持 pending，30 分钟内不再重打。"""
+    """维护环遇到断网不能把自动回测档位（30/60/120/250/500）判死：保持 pending，30 分钟内不再重打。"""
     svc = BacktestService(_DownMarket())
     bt = _seed_report_with_pending_bt(real_db)
     assert svc.process_pending(real_db) == 1

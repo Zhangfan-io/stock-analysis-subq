@@ -66,6 +66,29 @@ def test_prompt_with_reports_rejects_locked_changes(db, change):
     assert p.template == "分析 {symbol}\n{data_text}" and p.version == "v2.0"
 
 
+def test_prompt_purpose_defaults_and_preserved_on_update(db):
+    svc = PromptService()
+    p = svc.create_prompt(db, _payload())
+    assert p.purpose == "backtest"
+    live = svc.create_prompt(db, _payload(version="v2-live", purpose="live"))
+    assert live.purpose == "live"
+    # 更新未带 purpose 时保留原值，不会把 live 重置成 backtest
+    out = svc.update_prompt(db, live.id, _payload(version="v2-live", purpose=None, name="改名"))
+    assert out.purpose == "live" and out.name == "改名"
+    out2 = svc.update_prompt(db, live.id, _payload(version="v2-live", purpose="both", name="改名"))
+    assert out2.purpose == "both"
+
+
+def test_prompt_with_reports_locks_purpose(db):
+    svc = PromptService()
+    p = svc.create_prompt(db, _payload())
+    _with_report(db, p)
+    with pytest.raises(ValueError, match="复制为新版本"):
+        svc.update_prompt(db, p.id, _payload(purpose="live"))
+    db.refresh(p)
+    assert p.purpose == "backtest"
+
+
 def test_prompt_with_reports_allows_name_status_active(db):
     svc = PromptService()
     p = svc.create_prompt(db, _payload())

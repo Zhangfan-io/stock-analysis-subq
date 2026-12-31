@@ -307,12 +307,14 @@ def test_numeric_and_holding_form_defaults():
     assert _has_attr("bt-capital", "value", "100000")
     assert _has_attr("bt-benchmark-code", "value", "HS300")
     assert _has_attr("bt-n-days", "min", "1")
-    assert _has_attr("bt-n-days", "max", "365")
+    assert _has_attr("bt-n-days", "max", "750")
     assert _has_attr("rbt-days", "min", "1")
-    assert _has_attr("rbt-days", "max", "365")
+    assert _has_attr("rbt-days", "max", "750")
     assert _select_option_values("bt-weight-mode") == ["equal", "score", "custom"]
     assert _select_option_values("bt-mode")[0] == "trading"
     assert _select_option_values("rbt-type")[0] == "trading"
+    assert _select_option_values("bt-exit-mode") == ["close", "avg", "high"]
+    assert _select_option_values("rbt-exit-mode") == ["close", "avg", "high"]
 
 
 def test_min_score_and_confidence_client_validation_copy():

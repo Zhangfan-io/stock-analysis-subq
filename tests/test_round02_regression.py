@@ -18,8 +18,19 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 STANDARDS = PROJECT_ROOT / "standards"
 FIX_PATH = STANDARDS / "fixtures" / "round02_fixtures.json"
 FIX = json.loads(FIX_PATH.read_text(encoding="utf-8"))
+EVIDENCE_RULES_PATH = PROJECT_ROOT.parent / "a-share-value-screen" / "scripts" / "evidence_rules.py"
 PILOT = PROJECT_ROOT.parent / "a-share-value-screen" / "output" / "round_02_pilot_2026-12-30"
 PRED_PATH = PILOT / "predictions_2026-12-30.json"
+
+# 依赖同级目录 ../a-share-value-screen 的用例：目录/文件缺失时跳过，存在时照常执行。
+requires_evidence_rules = pytest.mark.skipif(
+    not EVIDENCE_RULES_PATH.exists(),
+    reason="需要同级项目 ../a-share-value-screen/scripts/evidence_rules.py",
+)
+requires_pilot_data = pytest.mark.skipif(
+    not PRED_PATH.exists(),
+    reason="需要同级项目 ../a-share-value-screen 的 round_02 试点产物",
+)
 
 
 def _load_validate():
@@ -33,14 +44,13 @@ validate = _load_validate()
 
 
 def _load_evidence_rules():
-    p = PROJECT_ROOT.parent / "a-share-value-screen" / "scripts" / "evidence_rules.py"
-    spec = importlib.util.spec_from_file_location("evidence_rules", p)
+    spec = importlib.util.spec_from_file_location("evidence_rules", EVIDENCE_RULES_PATH)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
 
 
-RULES = _load_evidence_rules()
+RULES = _load_evidence_rules() if EVIDENCE_RULES_PATH.exists() else None
 
 
 # ── 标准文件 / 版本 / 变更流程 ───────────────────────────────────────────────
@@ -167,6 +177,7 @@ def test_r07_cap_definition_consistent():
 
 # ── R08–R10：数据卫生（xfail = 数据/脚本尚待修） ──────────────────────────────
 
+@requires_evidence_rules
 def test_r08_fetch_failure_is_unknown_not_zero_coverage():
     # 规则（evidence_rules，供 16/18 脚本调用）：取数失败 → UNKNOWN，不得写成 0 覆盖
     assert RULES.coverage_status(False) == "UNKNOWN" and RULES.coverage_status(True) == "OK"
@@ -183,6 +194,7 @@ def test_r08_fetch_failure_is_unknown_not_zero_coverage():
     assert FIX["r08_jilin_601518"]["research_ok"] is False
 
 
+@requires_evidence_rules
 def test_r09_news_risk_hits_are_company_specific_and_no_commentary():
     fps = FIX["r09_news_false_positives"]
     assert len(fps) >= 5
@@ -204,6 +216,7 @@ def test_r09_news_risk_hits_are_company_specific_and_no_commentary():
         assert RULES.is_company_specific_news(title, "网友评论内容", name, code) is False, f"评论类稿件未被拒绝: {title}"
 
 
+@requires_evidence_rules
 def test_r12_action_rank_monotonic_rule():
     # 规则：keep 永远排在 watch 前（同动作内按分数降序）
     assert RULES.action_sort_key("keep", 72.6) < RULES.action_sort_key("watch", 81.1)
@@ -255,6 +268,7 @@ def test_r14_dividend_table_pending_and_predisclosure():
 
 # ── 契约 / 校验器 / 决策卡示例 / 预测账本 ─────────────────────────────────────
 
+@requires_pilot_data
 def test_validate_all_contracts():
     """examples 三张决策卡（含语义公式）、manifest、report frontmatter、pilot 预测账本全部通过。"""
     assert PRED_PATH.exists(), f"缺少 pilot 预测账本：{PRED_PATH}"
@@ -274,6 +288,7 @@ def test_decision_card_examples_have_action_and_buy_price(fname, action):
     assert d["evidence_grade"] == "A"
 
 
+@requires_pilot_data
 def test_all_example_cards_follow_buy_rules():
     """全部示例卡：过 schema + 语义校验；现价低于买线却非 BUY 的只能是证据 B（被证据门槛挡住）。"""
     cards = sorted((STANDARDS / "examples").glob("card_*.json"))
@@ -290,6 +305,7 @@ def test_all_example_cards_follow_buy_rules():
         assert c in md, f"top10_baseline 缺少 {c}"
 
 
+@requires_pilot_data
 def test_pilot_predictions_ledger_shape():
     ledger = json.loads(PRED_PATH.read_text(encoding="utf-8"))
     ids = [e["id"] for e in ledger["entries"]]

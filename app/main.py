@@ -46,7 +46,8 @@ from app.schemas import (
     StockListUpdate,
     ThesisUpsert,
 )
-from app.services.ai_provider import AIProvider, skip_ai_api_enabled
+from app.services.agent_provider import create_analysis_provider, provider_name
+from app.services.ai_provider import skip_ai_api_enabled
 from app.services.analysis_service import AnalysisService, BatchBusyError, ai_configured
 from app.services.backtest_service import BacktestService
 from app.services.csv_backtest import (
@@ -112,7 +113,7 @@ alert_service = AlertService(valuation_service, calendar=load_trade_calendar())
 holding_analysis_service = HoldingAnalysisService(valuation_service, alert_service)
 proposal_service = ProposalService(alert_service)
 kline_service = KlineService(market_service)
-analysis_service = AnalysisService(AIProvider(), backtest_service)
+analysis_service = AnalysisService(create_analysis_provider(), backtest_service)
 
 
 @asynccontextmanager
@@ -143,6 +144,7 @@ def prompt_to_dict(prompt, report_count: int = 0) -> dict:
         "max_tokens": prompt.max_tokens,
         "web_search": prompt.web_search,
         "deep_think": prompt.deep_think,
+        "purpose": prompt.purpose or "backtest",
         "status": prompt.status,
         "is_active": prompt.is_active,
         # >0 时模板与模型参数锁定（见 PromptService.LOCKED_FIELDS）
@@ -210,7 +212,12 @@ def report_to_dict(report, *, for_list: bool = False):
                 "holding_period_value": item.holding_period_value,
                 "status": item.status,
                 "exit_trade_date": item.exit_trade_date.isoformat() if item.exit_trade_date else None,
+                "exit_price": item.exit_price,
                 "return_pct": item.return_pct,
+                "avg_exit_price": item.avg_exit_price,
+                "avg_return_pct": item.avg_return_pct,
+                "high_exit_price": item.high_exit_price,
+                "high_return_pct": item.high_return_pct,
                 "benchmark_return_pct": item.benchmark_return_pct,
                 "buy_trade_date": item.buy_trade_date.isoformat() if item.buy_trade_date else None,
                 "buy_price": item.buy_price,
@@ -296,8 +303,9 @@ def app_settings():
     """前端运行时配置（与 .env 一致；不暴露密钥）。"""
     return {
         "max_batch_analyze_stocks": settings.max_batch_analyze_stocks,
-        # 前端据此在顶栏提示「未配置密钥」，不必等点了批量分析才报错
+        # 前端据此在顶栏提示「批量分析引擎未就绪」，不必等点了批量分析才报错
         "ai_configured": ai_configured(),
+        "analysis_provider": provider_name(),
         "skip_ai_api": skip_ai_api_enabled(),
         "prompt_placeholders": PROMPT_PLACEHOLDERS,
     }
@@ -731,8 +739,9 @@ def run_manual_backtest(payload: ManualBacktestRequest, db: Session = Depends(ge
         buy_trade_date=payload.buy_trade_date,
         exit_trade_date=payload.exit_trade_date,
         benchmark_code=benchmark_code,
+        exit_mode=payload.exit_mode,
     )
-    # 与自动 30/40/50 撞行且参数不同口径时，算一份临时结果返回，不覆盖成绩单用的那一行
+    # 与自动 30/60/120/250/500 撞行且参数/卖出价口径不同时，算一份临时结果返回，不覆盖成绩单用的那一行
     backtest = backtest_service.backtest_slot(
         db, payload.report_id, payload.holding_period_type, payload.holding_period_value, standard=standard
     )
@@ -743,14 +752,20 @@ def run_manual_backtest(payload: ManualBacktestRequest, db: Session = Depends(ge
         benchmark_code=benchmark_code,
         buy_trade_date=payload.buy_trade_date,
         exit_trade_date=payload.exit_trade_date,
+        exit_mode=payload.exit_mode,
     )
     return {
         "id": backtest.id,
         "persisted": backtest.id is not None,
         "status": backtest.status,
         "error": backtest.error_message,
+        "exit_mode": payload.exit_mode,
+        "holding_period_value": backtest.holding_period_value,
         "buy_trade_date": backtest.buy_trade_date.isoformat() if backtest.buy_trade_date else None,
+        "exit_price": backtest.exit_price,
         "return_pct": backtest.return_pct,
+        "avg_return_pct": backtest.avg_return_pct,
+        "high_return_pct": backtest.high_return_pct,
         "benchmark_return_pct": backtest.benchmark_return_pct,
         "exit_trade_date": backtest.exit_trade_date.isoformat() if backtest.exit_trade_date else None,
     }

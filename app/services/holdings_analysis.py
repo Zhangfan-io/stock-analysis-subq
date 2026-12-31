@@ -21,7 +21,6 @@ from app.models import Holding, Proposal
 from app.services.alerts import AlertService, build_rebalance_plan
 from app.services.report_export import _data_root
 from app.services.valuation import ValuationService
-from app.utils import calendar_today
 
 THESIS_STATUSES = ("intact", "watch", "broken", "unknown")
 THESIS_STATUS_LABELS = {"intact": "完好", "watch": "需观察", "broken": "逻辑破坏", "unknown": "未知"}

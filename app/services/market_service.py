@@ -16,7 +16,7 @@
 复权收益包含分红送转，避免除权日被算成暴跌。送 AI 的日线也从这里取（``fetch_history_with_source``），
 再由 ``stock_think_info_fetcher`` 换算成以截止日为基准的前复权。
 
-同一代码的日线在进程内缓存 ``HISTORY_CACHE_TTL_SECONDS``：送 AI 拉数、自动 30/40/50 回测与组合净值曲线
+同一代码的日线在进程内缓存 ``HISTORY_CACHE_TTL_SECONDS``：送 AI 拉数、自动 30/60/120/250/500 回测与组合净值曲线
 会反复请求同一只股票，不必每次都打外网。
 
 **给维护者与 AI**：改接口名、参数或 symbol 形态前先跑 ``scripts/test_market_akshare_integration.py``。

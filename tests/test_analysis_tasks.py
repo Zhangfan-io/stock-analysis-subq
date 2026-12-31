@@ -207,8 +207,12 @@ def test_rules_standards_cards_and_contexts_services(tmp_path):
     ])
     by_name = {r["name"]: r for r in data["rules"]}
     assert by_name["默认数据约束对抗分析"]["is_standard"] is True and by_name["默认数据约束对抗分析"]["readonly"] is True
+    assert by_name["默认数据约束对抗分析"]["purpose"] == "backtest"
     assert by_name["我的规则"]["kind"] == "custom" and by_name["我的规则"]["readonly"] is False
-    assert by_name["行业选优 · 先判定"]["scope"] == "selection" and by_name["持仓复核（holdings-review）"]["is_standard"] is True
+    assert by_name["行业选优 · 先判定"]["scope"] == "selection" and by_name["行业选优 · 先判定"]["purpose"] == "live"
+    assert by_name["持仓复核（holdings-review）"]["is_standard"] is True and by_name["持仓复核（holdings-review）"]["purpose"] == "live"
+    custom_live = meta.unified_rules([{"id": 3, "version": "v9", "name": "当下规则", "purpose": "live", "template": "t"}])
+    assert {r["name"]: r for r in custom_live["rules"]}["当下规则"]["purpose"] == "live"
     std = meta.standards_payload()
     assert {d["std_key"] for d in std["docs"]} == {"policy", "method", "protocol", "readme"}
     assert std["versions"]["policy"]["status"] == "pending_user_signature"

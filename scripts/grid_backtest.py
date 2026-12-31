@@ -31,7 +31,6 @@ if str(ROOT) not in sys.path:
 import pandas as pd  # noqa: E402
 
 from app.services.backtest_service import BacktestService  # noqa: E402
-from app.services.best_student import BEST_STUDENT_KEYS  # noqa: E402
 from app.services.grid_strategy import GRID_PAYLOAD_KEYS  # noqa: E402
 from app.services.market_service import MarketDataService  # noqa: E402
 

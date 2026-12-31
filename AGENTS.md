@@ -39,8 +39,8 @@
 ## 项目速览（开发时参考）
 
 - 后端：`app/main.py`（FastAPI 路由）、`app/services/`（`valuation.py` 唯一估值出口、`holdings.py` 账本、`alerts.py` 政策/逻辑档案/提醒、`holdings_analysis.py` 上下文与报告、`proposals.py` 提交门/提案/版本、`kline.py`、`quotes.py`、`codes.py`）、`app/cli.py`、`app/models.py`。
-- 前端：`app/templates/index.html`、`app/static/app.js`、`app/static/styles.css`（7 个 tab：lists / analysis / backtest / holdings / alerts / review / watchlist「选股评分」）。
-- 数据：`data/app.db`（生产库）、`data/analysis/`（上下文与报告）、`data/trade_calendar.csv`、`data/dividends/dividend_events.csv`。
-- 测试：`Stock_analysis_subq/.venv/Scripts/python.exe -m pytest <files> -q --tb=short -p no:cacheprovider`（测试通过 `APP_DATA_DIR` 隔离，不写项目 `data/`）。
-- 架构与状态：`.ai/architecture.md`、`.ai/state.md`；旧手册 `docs/agent_playbooks/holdings_review.md`（保留作参考）。
+- 前端：`app/templates/index.html`、`app/static/app.js` + `app/static/redesign.js`（V2 层：分析 / 持仓 / 复盘 + 设置）、`app/static/styles.css` + `app/static/redesign.css`。旧 7-tab 页面 DOM（lists / analysis / backtest / holdings / alerts / review / watchlist）保留在 `index.html` 中，由 V2 样式隐藏并复用其弹窗 / 回测 / K 线等实现，不要删除或改动。
+- 数据：`data/app.db`（生产库）、`data/analysis/`（上下文与报告）、`data/watchlist/`（选股评分快照）、`data/tasks/`（分析任务）、`data/preset_lists/`（预设清单）、`data/trade_calendar.csv`、`data/dividends/dividend_events.csv`。
+- 测试：`Stock_analysis_subq/.venv/Scripts/python.exe -m pytest <files> -q --tb=short -p no:cacheprovider`（测试通过 `APP_DATA_DIR` 隔离，不写项目 `data/`；依赖同级目录 `../a-share-value-screen` 的用例在目录缺失时自动跳过）。
+- 本地开发说明：`docs/本地开发与数据库说明.md`；旧手册 `docs/agent_playbooks/holdings_review.md`（`holdings_analysis.py::PLAYBOOK_REL`、提示词与测试仍引用，保留）。
 - 回测台（lists/analysis/backtest 相关旧功能）不要改动；提醒规则只有确定性三条：rebalance / weight_cap / ex_dividend。

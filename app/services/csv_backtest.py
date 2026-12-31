@@ -227,11 +227,16 @@ def run_portfolio_backtest_from_payload(
         raise ValueError("holding_period_type=fixed 时必须提供 exit_trade_date")
     if htype == "fixed":
         hvalue = 1
+    if htype != "fixed" and not (1 <= hvalue <= 750):
+        raise ValueError("holding_period_value 须在 1–750 之间（约 2 年）")
     if weight_mode not in WEIGHT_MODES:
         raise ValueError("weight_mode 仅支持 equal（等权）/ score（评分加权）/ custom（自定义仓位）")
     curve_granularity = str(payload.get("curve_granularity") or "auto").strip().lower()
     if curve_granularity not in GRANULARITIES:
         raise ValueError("curve_granularity 仅支持 auto / day / week / month")
+    exit_mode = str(payload.get("exit_mode") or "close").strip().lower()
+    if exit_mode not in ("close", "avg", "high"):
+        raise ValueError("exit_mode 仅支持 close / avg / high")
 
     score_overrides: dict[int, float] = {}
     raw_over = payload.get("score_overrides")
@@ -313,6 +318,7 @@ def run_portfolio_backtest_from_payload(
         progress=progress,
         cancel_requested=cancel_requested,
         curve_granularity=curve_granularity,
+        exit_mode=exit_mode,
     )
 
 
@@ -424,6 +430,7 @@ def run_csv_backtest_job(job_id: str, payload: dict, backtest_service: BacktestS
                 "benchmark_code": payload.get("benchmark_code"),
                 "score_overrides": score_overrides,
                 "curve_granularity": payload.get("curve_granularity") or "auto",
+                "exit_mode": payload.get("exit_mode") or "close",
                 # 网格策略（可选）：不传 = 原来的固定持有期组合回测
                 "strategy": payload.get("strategy", "fixed"),
                 "grid_params": payload.get("grid_params") if isinstance(payload.get("grid_params"), dict) else None,

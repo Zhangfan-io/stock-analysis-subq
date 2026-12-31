@@ -13,18 +13,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Holding, HoldingTrade, PortfolioAccount, Stock
-from app.services.codes import (  # noqa: F401  (re-export 供调用方)
-    currency_of,
-    hk_digits,
-    is_hk_code,
-    normalize_holding_code,
-)
-from app.services.quotes import DEFAULT_HKD_CNY, TencentRealtimeQuotes, fetch_hkd_cny  # noqa: F401
-from app.services.valuation import (  # noqa: F401
-    PEAK_LOOKBACK_DAYS,
-    compute_position,
+from app.services.codes import is_hk_code, normalize_holding_code
+from app.services.quotes import DEFAULT_HKD_CNY, fetch_hkd_cny
+from app.services.valuation import (  # noqa: F401  (re-export 供调用方)
     holding_to_dict,
-    summarize_positions,
     trade_to_dict,
 )
 from app.utils import calendar_today

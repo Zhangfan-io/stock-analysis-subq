@@ -64,6 +64,16 @@ class AIProvider:
                 self._client_key = key
             return self._client
 
+    def is_configured(self) -> bool:
+        """DeepSeek 直连通道是否就绪（有 key，或开了 SKIP_AI_API 本地桩）。"""
+        return skip_ai_api_enabled() or bool((self.settings.deepseek_api_key or "").strip())
+
+    def ensure_configured(self) -> None:
+        if skip_ai_api_enabled():
+            return
+        if not (self.settings.deepseek_api_key or "").strip():
+            raise ValueError("未配置 DEEPSEEK_API_KEY，无法调用 DeepSeek。请在 .env 中设置有效密钥。")
+
     def generate_report(
         self,
         prompt: str,

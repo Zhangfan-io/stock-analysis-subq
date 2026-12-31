@@ -180,32 +180,42 @@ def test_scorecard_counts_distinct_stocks():
     assert out[0]["completed_n"] == 3
 
 
-def _bt(period, ret, bench=0.0, status="completed"):
+def _bt(period, ret, bench=0.0, status="completed", avg=None, high=None):
     return {
         "holding_period_type": "trading",
         "holding_period_value": period,
         "status": status,
         "return_pct": ret,
+        "avg_return_pct": avg,
+        "high_return_pct": high,
         "benchmark_return_pct": bench,
     }
 
 
-def test_scorecard_buy_means_include_40_and_50():
+def test_scorecard_horizons_and_exit_modes():
     rows = [
         _row(
             backtests=[
-                _bt(30, 10.0, 2.0),
-                _bt(40, 8.0, 1.0),
-                _bt(50, 6.0, 0.0),
+                _bt(30, 10.0, 2.0, avg=7.0, high=15.0),
+                _bt(60, 8.0, 1.0, avg=6.0, high=12.0),
+                _bt(120, 6.0, 0.0, avg=5.0, high=20.0),
+                _bt(250, 4.0),
+                _bt(500, 2.0),
             ]
         )
     ]
     out = summarize_prompt_scorecard(rows)
-    assert out[0]["buy_mean_return_pct"] == 10.0
-    assert out[0]["buy_n40"] == 1
-    assert out[0]["buy_mean_return_40_pct"] == 8.0
-    assert out[0]["buy_n50"] == 1
-    assert out[0]["buy_mean_return_50_pct"] == 6.0
+    r = out[0]
+    assert r["buy_mean_return_pct"] == 10.0
+    assert r["buy_n60"] == 1 and r["buy_mean_return_60_pct"] == 8.0
+    assert r["buy_n120"] == 1 and r["buy_mean_return_120_pct"] == 6.0
+    assert r["buy_n250"] == 1 and r["buy_mean_return_250_pct"] == 4.0
+    assert r["buy_n500"] == 1 and r["buy_mean_return_500_pct"] == 2.0
+    h = r["horizons"]
+    assert h["30"]["close"]["mean"] == 10.0 and h["30"]["avg"]["mean"] == 7.0 and h["30"]["high"]["mean"] == 15.0
+    assert h["60"]["close"]["mean"] == 8.0 and h["60"]["avg"]["mean"] == 6.0
+    assert h["120"]["close"]["mean"] == 6.0 and h["120"]["avg"]["mean"] == 5.0 and h["120"]["high"]["mean"] == 20.0
+    assert h["250"]["avg"]["n"] == 0 and h["250"]["avg"]["mean"] is None
 
 
 def test_overlap_same_stock_and_cutoff_vs_active():

@@ -249,8 +249,11 @@ function renderPromptScorecard() {
     const active = r.is_active ? ' ·启用' : '';
     const ci = r.buy_ci95_pct != null ? ` <span class="muted">±${Number(r.buy_ci95_pct).toFixed(2)}</span>` : '';
     const win = r.buy_win_rate_pct != null ? ` <span class="muted">胜${Number(r.buy_win_rate_pct).toFixed(0)}%</span>` : '';
-    const p40 = r.buy_n40 ? ` ·40 ${_fmtScorecardPct(r.buy_mean_return_40_pct)}` : '';
-    const p50 = r.buy_n50 ? ` ·50 ${_fmtScorecardPct(r.buy_mean_return_50_pct)}` : '';
+    const extraHorizons = [60, 120, 250, 500].map((p) => {
+      const h = r.horizons && r.horizons[String(p)];
+      const v = h ? (h.close || {}).mean : r[`buy_mean_return_${p}_pct`];
+      return v != null ? ` ·${p} ${_fmtScorecardPct(v)}` : '';
+    }).join('');
     const dup = (r.exam_n && r.completed_n && r.exam_n !== r.completed_n) ? ` ·试${r.exam_n}` : '';
     let delta = '—';
     if (r.is_overlap_ref) delta = '对照';
@@ -260,7 +263,7 @@ function renderPromptScorecard() {
       <td>${r.completed_n || 0} / ${r.failed_n || 0}${r.pending30_n ? ` ·待30 ${r.pending30_n}` : ''}${r.stock_n ? ` ·${r.stock_n}只` : ''}${dup}</td>
       <td>${r.buy_n || 0}/${r.hold_n || 0}/${r.sell_n || 0}${r.mismatch_n ? ` ·档差${r.mismatch_n}` : ''}</td>
       <td>${r.mean_score != null ? r.mean_score : '—'}</td>
-      <td class="${cls(r.buy_mean_return_pct)}">${_fmtScorecardPct(r.buy_mean_return_pct)}${ci}${r.buy_n30 ? ` <span class="muted">(n=${r.buy_n30})</span>` : ''}${win}${p40}${p50}</td>
+      <td class="${cls(r.buy_mean_return_pct)}">${_fmtScorecardPct(r.buy_mean_return_pct)}${ci}${r.buy_n30 ? ` <span class="muted">(n=${r.buy_n30})</span>` : ''}${win}${extraHorizons}</td>
       <td class="${cls(r.buy_skip_delta_pct)}" title="买入30日均减非买入30日均">${_fmtScorecardPct(r.buy_skip_delta_pct)}${r.skip_n30 ? ` <span class="muted">(非买n=${r.skip_n30})</span>` : ''}</td>
       <td class="${cls(r.buy_mean_excess_pct)}">${_fmtScorecardPct(r.buy_mean_excess_pct)}</td>
       <td class="${r.is_overlap_ref ? '' : cls(r.overlap_delta_pct)}">${delta}</td>
@@ -1049,10 +1052,13 @@ function renderReaderBacktests(rows) {
     const color = r.return_pct > 0 ? 'var(--up)' : r.return_pct < 0 ? 'var(--down)' : '';
     const bench = r.benchmark_return_pct != null ? `基准 ${_fmtScorecardPct(r.benchmark_return_pct)}` : '';
     const span = r.buy_trade_date ? `${escHtml(r.buy_trade_date)} → ${escHtml(r.exit_trade_date || '…')}` : '';
+    const modes = (r.avg_return_pct != null || r.high_return_pct != null)
+      ? ` <span class="muted" title="同窗口另外两种卖出价口径：区间均价 / 区间最高（事后理论上限，仅参考）">均价 ${_fmtScorecardPct(r.avg_return_pct)} · 最高 ${_fmtScorecardPct(r.high_return_pct)}</span>`
+      : '';
     return `<div class="bt-row" style="display:flex;flex-wrap:wrap;gap:10px;padding:4px 0;font-size:13px">
       <span>${holdingPeriodTypeLabel(r.holding_period_type)}</span>
-      <span>${r.holding_period_type === 'fixed' ? escHtml(r.exit_trade_date || '指定日') : `${escHtml(r.holding_period_value)}天`}</span>
-      <span style="font-weight:600;color:${color}">${ret}</span>
+      <span>${r.holding_period_type === 'fixed' ? escHtml(r.exit_trade_date || '指定日') : `${escHtml(r.holding_period_value)}${r.holding_period_type === 'trading' ? '交易日' : '天'}`}</span>
+      <span style="font-weight:600;color:${color}">${ret}</span>${modes}
       <span class="muted">${bench}</span>
       <span class="muted">${span}</span>
       <span class="muted"${r.error_message ? ` title="${attrTitle(r.error_message)}"` : ''}>${escHtml(statusLabel(r.status))}</span>
@@ -1278,21 +1284,6 @@ function renderBatchHistorySelect(batches) {
     if (fb.dataset.sig !== fbOpts) { fb.innerHTML = fbOpts; fb.dataset.sig = fbOpts; }
     fb.value = [...fb.options].some(o => o.value === prev) ? prev : '';
   }
-}
-
-async function onBatchHistoryChange(e) {
-  const id = parseInt(e.target.value, 10);
-  if (Number.isInteger(id)) {
-    S.pinnedBatchId = id;
-    S.activeBatchId = id;
-    S.compareBatchIds = [id];
-  } else {
-    S.pinnedBatchId = null;
-    S.activeBatchId = null;
-    S.compareBatchIds = [];
-  }
-  await refreshBatchMonitor();
-  if (S.activeBatchStatus && ['pending', 'running', 'stopping'].includes(S.activeBatchStatus)) startBatchPolling();
 }
 
 async function refreshBatchMonitor() {
@@ -1577,6 +1568,13 @@ function renderPromptEditorPanel(id, draft = null) {
       <div>
         <label for="pe-version">版本号</label><input id="pe-version" aria-label="版本号" value="${escHtml(p?.version || '')}"${lockAttr}>
         <label for="pe-name">名称</label><input id="pe-name" aria-label="提示词名称" value="${escHtml(p?.name || '')}">
+        <label for="pe-purpose">用途</label>
+        <select id="pe-purpose" aria-label="规则用途"${lockAttr}>
+          <option value="backtest" ${(!p?.purpose || p.purpose === 'backtest') ? 'selected' : ''}>回测用（批量分析 / 成绩单；只用输入数据 + 固定输出）</option>
+          <option value="live" ${p?.purpose === 'live' ? 'selected' : ''}>当下用（外部 agent 研究流程；可联网/工具，不进成绩单）</option>
+          <option value="both" ${p?.purpose === 'both' ? 'selected' : ''}>通用（两者皆可）</option>
+        </select>
+        <div class="muted small" style="margin:-4px 0 8px">回测用规则会出现在「批量分析」下拉；当下用规则只用于外部 agent 流程。</div>
         <label for="pe-model">模型</label><input id="pe-model" aria-label="模型" value="${escHtml(p?.model_name || DEFAULT_PROMPT_MODEL)}"${lockAttr}>
         <label for="pe-temp">temperature</label><input id="pe-temp" type="number" step="0.1" min="0" max="2" aria-label="temperature" value="${p?.temperature ?? DEFAULT_PROMPT_TEMPERATURE}"${lockAttr}>
         <label for="pe-topp">top_p</label><input id="pe-topp" type="number" step="0.1" min="0" max="1" aria-label="top_p" value="${p?.top_p ?? 1}"${lockAttr}>
@@ -1674,6 +1672,7 @@ async function savePrompt() {
   const body = {
     version: document.getElementById('pe-version')?.value || '',
     name: document.getElementById('pe-name')?.value || '',
+    purpose: document.getElementById('pe-purpose')?.value || 'backtest',
     model_name: document.getElementById('pe-model')?.value || DEFAULT_PROMPT_MODEL,
     temperature: Number.isFinite(tempRaw) ? tempRaw : DEFAULT_PROMPT_TEMPERATURE,
     top_p: Number.isFinite(topPRaw) ? topPRaw : 1,
@@ -2735,6 +2734,7 @@ async function runBatchBacktest() {
     curve_granularity: document.getElementById('bt-granularity')?.value || 'auto',
     holding_period_type: mode,
     holding_period_value: mode === 'fixed' ? 1 : nDays,
+    exit_mode: (isGrid || isBest) ? 'close' : (document.getElementById('bt-exit-mode')?.value || 'close'),
     benchmark_code: benchmarkCode,
     buy_trade_date: buyTradeDate,
     exit_trade_date: exitTradeDate,
@@ -2927,6 +2927,7 @@ function renderBtResults(res) {
   });
 
   const signedPct = v => (v != null ? `${v > 0 ? '+' : ''}${Number(v).toFixed(2)}%` : '—');
+  const exitModeLabel = { avg: '区间均价', high: '区间最高(仅参考)' }[res.exit_mode] || '';
   const posName = p => (p ? `${escHtml(p.stock_code || '')} ${escHtml(p.stock_name || '')}` : '');
   const card = (label, value, cls = '', note = '', extra = '') =>
     `<div class="stat-card${extra}"><div class="stat-label">${label}</div><div class="stat-value ${cls}">${value}</div>${note ? `<div class="stat-note">${note}</div>` : ''}</div>`;
@@ -2942,7 +2943,7 @@ function renderBtResults(res) {
       res.trough_date ? `低点 ${escHtml(res.trough_date)}` : '按逐日净值计算'),
     card('胜率', res.win_rate_pct != null ? `${Number(res.win_rate_pct).toFixed(0)}%` : '—', '',
       `${res.positions_n || 0} 只完成${res.cash_pct ? ` · 现金 ${Number(res.cash_pct).toFixed(1)}%` : ''}`),
-    card('持有区间', `<span style="font-size:.9rem;line-height:1.3;display:block">${escHtml(res.buy_trade_date || '—')}<br>→ ${escHtml(res.exit_trade_date || '—')}</span>`),
+    card('持有区间', `<span style="font-size:.9rem;line-height:1.3;display:block">${escHtml(res.buy_trade_date || '—')}<br>→ ${escHtml(res.exit_trade_date || '—')}</span>`, '', exitModeLabel ? `卖出价口径：${exitModeLabel}` : ''),
     res.best_position ? card('最佳', `<span class="${posClass(res.best_position.return_pct)}">${signedPct(res.best_position.return_pct)}</span>`, '', posName(res.best_position)) : '',
     res.worst_position && res.positions_n > 1
       ? card('最差', `<span class="${posClass(res.worst_position.return_pct)}">${signedPct(res.worst_position.return_pct)}</span>`, '', posName(res.worst_position))
@@ -3213,6 +3214,7 @@ async function readerRunBacktest() {
   const days = parseInt(document.getElementById('rbt-days').value);
   const buyTradeDate = document.getElementById('rbt-buy-date')?.value || null;
   const exitTradeDate = type === 'fixed' ? (document.getElementById('rbt-exit-date')?.value || null) : null;
+  const exitMode = document.getElementById('rbt-exit-mode')?.value || 'close';
   if (type === 'fixed' && !exitTradeDate) {
     toast('指定日期卖出模式需要填写卖出日期', 'error');
     return;
@@ -3224,12 +3226,15 @@ async function readerRunBacktest() {
       holding_period_value: type === 'fixed' ? 1 : days,
       buy_trade_date: buyTradeDate,
       exit_trade_date: exitTradeDate,
+      exit_mode: exitMode,
     });
     if (res && res.persisted === false) {
-      // 自定义买入日撞上自动 30/40/50：结果只看不存，成绩单那一行保持标准口径
+      // 自定义买入日 / 基准 / 卖出价口径撞上自动成绩单：结果只看不存，成绩单那一行保持标准口径
       const ret = res.return_pct != null ? _fmtScorecardPct(res.return_pct) : res.status;
       const bench = res.benchmark_return_pct != null ? `，基准 ${_fmtScorecardPct(res.benchmark_return_pct)}` : '';
-      toast(`自定义回测（未写入，自动 ${days} 日保持标准口径）：${res.buy_trade_date || '—'} → ${res.exit_trade_date || '—'} 收益 ${ret}${bench}`);
+      const modeLabel = { avg: '区间均价', high: '区间最高(参考)' }[res.exit_mode] || '';
+      const modeTxt = modeLabel ? `，口径 ${modeLabel}` : '';
+      toast(`自定义回测（未写入，自动成绩单保持标准口径${modeTxt}）：${res.buy_trade_date || '—'} → ${res.exit_trade_date || '—'} 收益 ${ret}${bench}`);
       return;
     }
     toast('回测已完成');
@@ -5792,9 +5797,11 @@ function toggleBacktestModeFields() {
 
   if (!exitRow || !nDaysRow || !exitInput || !nDaysInput) return;
 
+  const exitModeSelect = document.getElementById('bt-exit-mode');
   if (gridPanel) gridPanel.classList.toggle('hidden', !isGrid);
   if (bsPanel) bsPanel.classList.toggle('hidden', !isBest);
   if (modeSelect) modeSelect.disabled = isGrid || isBest;
+  if (exitModeSelect) exitModeSelect.disabled = isGrid || isBest;
   const exitLabel = exitRow.querySelector('label');
   if (exitLabel) exitLabel.textContent = isGrid || isBest ? '结束日期(可选)' : '固定卖出日';
   if (isGrid || isBest) {

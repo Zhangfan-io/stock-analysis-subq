@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session, defer, joinedload
 from app.config import get_settings
 from app.database import SessionLocal
 from app.models import BatchJob, PromptVersion, Report, Stock
+from app.services.agent_provider import create_analysis_provider, provider_name
 from app.services.ai_provider import AIProvider, skip_ai_api_enabled
 from app.services.batch_analysis_prescreen import extract_pe_pb, prescreen_batch_stock
 from app.services.backtest_service import BacktestService
@@ -51,14 +52,31 @@ def prompt_placeholder_values(code: str, name: str, data_text: str, cutoff: date
     }
 
 
-def ai_configured() -> bool:
-    """能否发起分析：配了密钥，或开了 SKIP_AI_API 本地桩。"""
-    return skip_ai_api_enabled() or bool((os.getenv("DEEPSEEK_API_KEY") or "").strip())
+def ai_configured(provider=None) -> bool:
+    """能否发起分析：当前批量分析引擎（OpenCode / DeepSeek）就绪，或开了 SKIP_AI_API 本地桩。"""
+    if skip_ai_api_enabled():
+        return True
+    if provider is None:
+        try:
+            provider = create_analysis_provider()
+        except Exception:
+            return False
+    checker = getattr(provider, "is_configured", None)
+    if callable(checker):
+        return bool(checker())
+    return bool((os.getenv("DEEPSEEK_API_KEY") or "").strip())
 
 
-def _ensure_ai_configured() -> None:
-    """创建/重跑批量任务前检查密钥；SKIP_AI_API 测试桩除外。"""
-    if not ai_configured():
+def _ensure_ai_configured(provider=None) -> None:
+    """创建/重跑批量任务前检查当前批量分析引擎；SKIP_AI_API 测试桩除外。"""
+    if skip_ai_api_enabled():
+        return
+    if provider is not None:
+        ensure = getattr(provider, "ensure_configured", None)
+        if callable(ensure):
+            ensure()
+            return
+    if not ai_configured(provider):
         raise ValueError("未配置 DEEPSEEK_API_KEY，无法调用 DeepSeek。请在 .env 中设置有效密钥。")
 
 
@@ -119,7 +137,7 @@ class AnalysisService:
 
     def create_batch(self, db: Session, prompt_version_id: int, stock_ids: list[int], analysis_cutoff: datetime | None) -> tuple[BatchJob, list[int]]:
         """返回 (批量任务, 在 stocks 表中不存在的 stock_id 列表，顺序与请求中去重后一致)。"""
-        _ensure_ai_configured()
+        _ensure_ai_configured(self.ai_provider)
         # 截止日在未来没有意义：送 AI 的仍是今天的数据，自动回测却要等到那天之后才买入。
         # 前端按本机（上海）时间填写，这里按 A 股自然日比较。
         if analysis_cutoff is not None and analysis_cutoff.date() > calendar_today():
@@ -127,6 +145,11 @@ class AnalysisService:
         prompt = db.get(PromptVersion, prompt_version_id)
         if prompt is None:
             raise ValueError("提示词版本不存在")
+        if (getattr(prompt, "purpose", None) or "backtest") == "live":
+            raise ValueError(
+                "该规则用途为「当下用」，只用于外部 agent 研究流程，不能用于批量分析 / 历史回测；"
+                "请改用回测用或通用规则"
+            )
         batch = BatchJob(
             prompt_version_id=prompt_version_id,
             status="pending",
@@ -180,7 +203,7 @@ class AnalysisService:
         )
         if not reports:
             return batch, 0
-        _ensure_ai_configured()
+        _ensure_ai_configured(self.ai_provider)
         failed_n = sum(1 for r in reports if r.status == "failed")
         for rep in reports:
             rep.status = "pending"
@@ -586,7 +609,7 @@ class AnalysisService:
                 return None
 
         try:
-            # 与回测共用行情服务（及其进程内日线缓存）：历史截止日的自动 30/40/50 回测随后就能命中。
+            # 与回测共用行情服务（及其进程内日线缓存）：历史截止日的自动 30/60/120/250/500 回测随后就能命中。
             fetcher = StockThinkInfoFetcher(self.backtest_service.market_service)
             info_processed_text, info_raw_text, sidecar = fetcher.collect_raw_and_processed_text(code, name, cutoff)
         except Exception as exc:

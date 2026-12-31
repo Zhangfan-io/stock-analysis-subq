@@ -126,7 +126,7 @@
     main: 'analysis',
     atab: 'stocks',
     stocks: {
-      loaded: false, loading: false, lists: [], stocks: [], rules: null, reports: [], batches: [], scorecard: [],
+      loaded: false, loading: false, lists: [], stocks: [], rules: null, reports: [], batches: [], scorecard: [], scorecardMode: 'close',
       activeListId: null, search: '', selected: new Set(), selectionInitFor: null, promptId: '', compareId: '', cutoff: '',
       tab: 'reports', reportSearch: '', reportSignal: '', selectedReports: new Set(),
       runningBatchId: null, pollTimer: null, batchBusy: false, reportFilterOpen: false,
@@ -218,8 +218,18 @@
   /* ══════════════════════════════════════════════════════════════════════════
      分析 › 个股分析（清单 + 批量分析 + 规则成绩单）
      ══════════════════════════════════════════════════════════════════════════ */
-  function stockRules() {
-    return ((V.stocks.rules || {}).rules || []).filter(r => r.scope === 'stock');
+  // 批量分析 / 对照规则下拉：只列「回测用 / 通用」个股规则（当下用规则不进成绩单）
+  function stockRules(includeLive = false) {
+    return ((V.stocks.rules || {}).rules || []).filter(r => r.scope === 'stock' && (includeLive || (r.purpose || 'backtest') !== 'live'));
+  }
+  // 同股票 + 同分析截止日（按日）下，其他规则的已完成报告（只用于展示得分，不做赎回/收益对比）
+  function reportPeers(r, reports) {
+    const day = String(r.market_data_cutoff || '').slice(0, 10);
+    if (!day) return [];
+    const code = normCode(r.stock_code);
+    return (reports || []).filter(x => x && x.id !== r.id && x.status === 'completed' && x.composite_score != null
+      && normCode(x.stock_code) === code && String(x.market_data_cutoff || '').slice(0, 10) === day
+      && String(x.prompt_version_id) !== String(r.prompt_version_id));
   }
   function activeRule() {
     const rs = stockRules();
@@ -370,6 +380,12 @@
     });
     let reportsBody = '';
     if (st.tab === 'reports') {
+      const peersOf = (r) => reportPeers(r, st.reports);
+      const peerCell = (r) => {
+        const peers = peersOf(r);
+        if (!peers.length) return '<span class="muted">—</span>';
+        return peers.slice(0, 2).map(p => `<div class="compare-score" title="${esc(p.prompt_version || '')} · 评分 ${esc(p.composite_score)} · ${esc(p.signal || '—')}（同股票 / 同分析截止日）">${esc(p.prompt_version || '')} <b>${fmtNum(p.composite_score, 1)}</b> <span class="muted">${esc(p.signal || '')}</span></div>`).join('');
+      };
       const rrows = filteredReports.map(r => `<tr data-v2-analysis-id="${r.id}">
         <td style="width:34px" class="center"><input type="checkbox" data-v2-report-check="${r.id}" ${st.selectedReports.has(r.id) ? 'checked' : ''} aria-label="选择报告"></td>
         <td class="rep-code">${esc(r.stock_code)}</td>
@@ -380,6 +396,7 @@
         <td class="muted">${esc(r.prompt_version || '—')}</td>
         <td class="muted nowrap">${esc(String(r.generated_at || '').slice(0, 16))}</td>
         <td>${statusPill(r.status)}</td>
+        <td class="compare-cell">${peerCell(r)}</td>
       </tr>`).join('');
       const filterPanel = st.reportFilterOpen ? `<div class="filter-panel">
         <input id="v2-rep-search" type="search" placeholder="代码 / 名称 / 规则 / 备注" value="${esc(st.reportSearch)}" aria-label="过滤报告">
@@ -388,9 +405,9 @@
       </div>` : '';
       reportsBody = `${filterPanel}
         <div class="reports-table-wrap"><table class="data-table rep-table">
-          <colgroup><col style="width:34px"><col style="width:64px"><col style="width:92px"><col style="width:62px"><col style="width:46px"><col style="width:52px"><col style="width:52px"><col style="width:118px"><col style="width:66px"></colgroup>
-          <thead><tr><th class="center"><input type="checkbox" id="v2-rep-select-all" ${filteredReports.length && filteredReports.every(r => st.selectedReports.has(r.id)) ? 'checked' : ''} aria-label="全选报告"></th><th>代码</th><th>名称</th><th>信号</th><th class="num">评分</th><th class="num">置信</th><th>规则</th><th>时间</th><th>状态</th></tr></thead>
-          <tbody>${rrows || '<tr><td colspan="9" class="center muted" style="padding:24px 8px">暂无报告。选择清单与规则后执行批量分析，或先在规则里确认模型已配置。</td></tr>'}</tbody>
+          <colgroup><col style="width:34px"><col style="width:64px"><col style="width:92px"><col style="width:62px"><col style="width:46px"><col style="width:52px"><col style="width:52px"><col style="width:118px"><col style="width:66px"><col style="width:120px"></colgroup>
+          <thead><tr><th class="center"><input type="checkbox" id="v2-rep-select-all" ${filteredReports.length && filteredReports.every(r => st.selectedReports.has(r.id)) ? 'checked' : ''} aria-label="全选报告"></th><th>代码</th><th>名称</th><th>信号</th><th class="num">评分</th><th class="num">置信</th><th>规则</th><th>时间</th><th>状态</th><th title="同股票 + 同分析截止日下，其他规则的得分（对照分析后自动出现）">对照分</th></tr></thead>
+          <tbody>${rrows || '<tr><td colspan="10" class="center muted" style="padding:24px 8px">暂无报告。选择清单与规则后执行批量分析，或先在规则里确认模型已配置。</td></tr>'}</tbody>
         </table></div>`;
     } else if (st.tab === 'batch') {
       const brows = (st.batches || []).map(b => `<tr>
@@ -409,17 +426,42 @@
           <tbody>${brows || '<tr><td colspan="7" class="center muted" style="padding:24px 8px">暂无批量任务。勾选股票后点「批量分析」开始。</td></tr>'}</tbody>
         </table></div>`;
     } else {
-      const srows = (st.scorecard || []).map(x => `<tr>
-        <td><b>${esc(x.prompt_version || x.version || '—')}</b></td><td>${esc(x.prompt_name || x.name || '')}</td>
-        <td class="num">${x.completed_count ?? x.n_completed ?? x.total ?? '—'}</td>
-        <td class="num">${x.buy_n ?? x.buy_n30 ?? '—'}</td>
-        <td class="num ${clsSigned(x.buy_avg_ret30 ?? x.buy_mean_return_pct)}">${(x.buy_avg_ret30 ?? x.buy_mean_return_pct) != null ? fmtPct(x.buy_avg_ret30 ?? x.buy_mean_return_pct) : '—'}</td>
-        <td class="num">${x.buy_win_rate != null ? fmtPct(x.buy_win_rate * (x.buy_win_rate <= 1 ? 100 : 1), 1, false) : '—'}</td>
-        <td class="num muted">${x.buy_ci95_half_pct != null ? '±' + fmtNum(x.buy_ci95_half_pct, 2) + '%' : (x.buy_ci95_pct != null ? '±' + fmtNum(x.buy_ci95_pct, 2) + '%' : '—')}</td>
-      </tr>`).join('');
-      reportsBody = `<div class="reports-table-wrap"><table class="data-table rep-table">
-        <thead><tr><th>规则</th><th>名称</th><th class="num">完成报告</th><th class="num">买入样本</th><th class="num">30日均值</th><th class="num">胜率</th><th class="num">95%半宽</th></tr></thead>
-        <tbody>${srows || '<tr><td colspan="7" class="center muted" style="padding:24px 8px">暂无规则成绩单。标准回测（买入信号、默认 30 交易日、基准沪深300）生成后显示。</td></tr>'}</tbody>
+      const mode = st.scorecardMode || 'close';
+      const HORIZONS = [30, 60, 120, 250, 500];
+      const modeDefs = [['close', '到期收盘（主）'], ['avg', '区间均价'], ['high', '区间最高（参考）']];
+      const meanOf = (x, p, m) => {
+        const h = x.horizons && x.horizons[String(p)];
+        if (h && h[m]) return h[m].mean;
+        if (m === 'close') {
+          if (p === 30) return x.buy_mean_return_pct;
+          return x['buy_mean_return_' + p + '_pct'];
+        }
+        return null;
+      };
+      const modeBar = `<div class="scorecard-modebar">
+        <div class="seg" id="v2-scorecard-mode">${modeDefs.map(([k, l]) => `<button type="button" data-v2-scorecard-mode="${k}" class="${mode === k ? 'active' : ''}">${l}</button>`).join('')}</div>
+        <span class="scorecard-note">${mode === 'close' ? '主口径：持有到期日收盘卖出；排序 / 胜率 / 95%半宽按此口径。' : (mode === 'avg' ? '参考口径：区间每日收盘价等权平均（等价每天卖 1/N）。' : '参考口径：区间日线最高价（事后理论上限），不参与主排序。')} 档位 30/60/120/250/500 交易日 ≈ 1.5月/3月/6月/1年/2年。</span>
+      </div>`;
+      const srows = (st.scorecard || []).map(x => {
+        const cells = HORIZONS.map(p => {
+          const v = meanOf(x, p, mode);
+          return `<td class="num ${clsSigned(v)}">${v != null ? fmtPct(v) : '—'}</td>`;
+        }).join('');
+        const win = x.buy_win_rate_pct != null && mode === 'close' ? fmtPct(x.buy_win_rate_pct, 1, false) : '—';
+        const ci = x.buy_ci95_pct != null && mode === 'close' ? '±' + fmtNum(x.buy_ci95_pct, 2) + '%' : '—';
+        return `<tr>
+          <td><b>${esc(x.prompt_version || x.version || '—')}</b></td>
+          <td>${esc(x.prompt_name || x.name || '')}</td>
+          <td class="num">${x.completed_n ?? x.completed_count ?? '—'}</td>
+          <td class="num">${x.buy_n ?? x.buy_n30 ?? '—'}</td>
+          ${cells}
+          <td class="num">${win}</td>
+          <td class="num muted">${ci}</td>
+        </tr>`;
+      }).join('');
+      reportsBody = `${modeBar}<div class="reports-table-wrap"><table class="data-table rep-table">
+        <thead><tr><th>规则</th><th>名称</th><th class="num">完成报告</th><th class="num">买入样本</th>${HORIZONS.map(p => `<th class="num">${p}日</th>`).join('')}<th class="num">30日胜率</th><th class="num">30日±</th></tr></thead>
+        <tbody>${srows || `<tr><td colspan="11" class="center muted" style="padding:24px 8px">暂无规则成绩单。标准回测（买入信号；30/60/120/250/500 交易日；基准沪深300）生成后显示。</td></tr>`}</tbody>
       </table></div>`;
     }
 
@@ -1553,30 +1595,40 @@
     const data = V.settings.rules;
     if (!data) return '<div class="v2-loading">暂无规则数据。</div>';
     const rules = data.rules || [];
-    const groups = [['stock', '个股分析规则'], ['selection', '选股 / 报告规则'], ['holdings', '持仓分析规则']];
+    const purposeOf = (r) => {
+      const p = r.purpose || (r.scope === 'stock' ? 'backtest' : 'live');
+      return (p === 'backtest' || p === 'live' || p === 'both') ? p : 'backtest';
+    };
+    const pLabel = { backtest: '回测用', live: '当下用', both: '通用' };
     const kindLabel = { standard: '标准 · 锁定', preset: '预设', custom: '自建' };
-    const row = (r) => `<div class="rule-row">
-      <div class="rule-scope"><span class="v2-tag ${r.is_standard ? 'standard' : (r.kind === 'preset' ? 'preset' : 'custom')}">${esc(kindLabel[r.kind] || r.kind)}</span></div>
-      <div><div class="rule-name">${esc(r.name)} <span class="muted" style="font-weight:400">v${esc(r.version || '—')}</span>${r.scope === 'stock' && r.status === 'active' ? '<span class="pill accent">启用</span>' : ''}${r.scope === 'stock' && r.report_count ? `<span class="muted small">${r.report_count} 份报告</span>` : ''}</div>
+    const row = (r) => {
+      const purpose = purposeOf(r);
+      const scopeTxt = r.scope === 'stock' ? '' : ` · ${esc(r.scope_label || r.scope)}`;
+      const pCls = purpose === 'live' ? 'preset' : (purpose === 'both' ? 'standard' : 'custom');
+      return `<div class="rule-row">
+      <div class="rule-scope"><span class="v2-tag ${pCls}" title="规则用途：${esc(pLabel[purpose])}">${esc(pLabel[purpose])}</span><span class="v2-tag ${r.is_standard ? 'standard' : (r.kind === 'preset' ? 'preset' : 'custom')}" style="margin-left:4px">${esc(kindLabel[r.kind] || r.kind)}</span></div>
+      <div><div class="rule-name">${esc(r.name)} <span class="muted" style="font-weight:400">${esc(r.version || '—')}</span>${r.scope === 'stock' && r.status === 'active' ? '<span class="pill accent">启用</span>' : ''}${r.scope === 'stock' && r.report_count ? `<span class="muted small">${r.report_count} 份报告</span>` : ''}${scopeTxt ? `<span class="muted small">${scopeTxt}</span>` : ''}</div>
         <div class="rule-desc">${esc(r.summary || '')}${r.scope === 'stock' && r.model_name ? ` · ${esc(r.model_name)} · 温度 ${esc(r.temperature ?? '—')} · 最大 ${esc(r.max_tokens ?? '—')} tokens` : ''}</div></div>
       <div class="rule-act">
         <button type="button" class="btn sm" data-v2-rule-view="${esc(r.id)}">查看</button>
         ${r.scope === 'stock' && !r.is_standard ? `<button type="button" class="btn sm" data-v2-act="open-prompt-manager">在编辑器中编辑</button>` : ''}
       </div>
     </div>`;
+    };
+    const backtestRules = rules.filter(r => { const p = purposeOf(r); return p === 'backtest' || (p === 'both' && r.scope === 'stock'); });
+    const liveRules = rules.filter(r => { const p = purposeOf(r); return p === 'live' || (p === 'both' && r.scope !== 'stock'); });
     const flows = data.flow_presets || [];
     return `<section class="card">
-      <div class="settings-card-head"><h2>规则</h2><p>把原来的「提示词」统一叫「规则」：标准规则锁定不动（可克隆），预设与自建规则按适用范围分组。个股规则由本工具批量执行；选股 / 持仓规则由外部 agent 按流程执行。</p></div>
+      <div class="settings-card-head"><h2>规则</h2><p>按用途分组：<b>回测用</b>规则可做批量分析与规则成绩单（只用输入数据 + 固定输出合同，版本冻结）；<b>当下用</b>规则是外部 agent 的研究流程（可联网 / 工具 / 多步，不进成绩单）。也可以把一条个股规则设为「通用」。</p></div>
       <div class="settings-card-body">
         <div class="head-actions" style="margin:0 0 8px"><button type="button" class="btn sm primary" data-v2-act="open-prompt-manager">打开规则编辑器（新建 / 克隆 / 归档 / 删除个股规则）</button><button type="button" class="btn sm" data-v2-act="reload-settings">刷新</button></div>
-        ${groups.map(([scope, label]) => {
-          const rs = rules.filter(r => r.scope === scope);
-          if (!rs.length) return '';
-          return `<div class="rule-group-title">${label}<span class="muted" style="font-weight:400">${rs.length} 条</span></div>${rs.map(row).join('')}`;
-        }).join('')}
-        <div class="rule-group-title" style="margin-top:16px">流程预设（新建分析任务时可选）</div>
+        <div class="rule-group-title">回测用规则（批量分析 / 规则成绩单）<span class="muted" style="font-weight:400">${backtestRules.length} 条</span></div>
+        ${backtestRules.length ? backtestRules.map(row).join('') : '<div class="empty-inline">暂无回测用规则。可在规则编辑器新建一条个股规则并把用途设为回测用/通用。</div>'}
+        <div class="rule-group-title" style="margin-top:16px">当下用规则（外部 agent / 研究流程）<span class="muted" style="font-weight:400">${liveRules.length} 条</span></div>
+        ${liveRules.length ? liveRules.map(row).join('') : '<div class="empty-inline">暂无当下用规则。</div>'}
+        <div class="rule-group-title" style="margin-top:16px">流程预设（新建分析任务时可选 · 当下用）</div>
         ${flows.map(f => `<div class="rule-desc" style="padding:5px 0"><b>${esc(f.name)}</b>（${esc(f.id)}）：每对话上限 ${esc((f.params || {}).per_dialog_max)} 只 · 单行业判定对话 ≤ ${esc((f.params || {}).max_dialogs_per_industry)} · 行业预算 ≤ ${esc((f.params || {}).max_industries)} · 判定对话 ≤ ${esc((f.params || {}).max_dialogs)} · 跳过条件：${esc(((f.params || {}).skip_verdicts || []).join('、') || '不跳过')}</div>`).join('')}
-        <div class="helper-text">在个股分析 / 报告里，统一使用「规则」与「对照规则」；「规则成绩单」对应原来的提示词成绩单。</div>
+        <div class="helper-text">「批量分析 / 对照规则」下拉只列出回测用与通用规则；当下用规则（含选股 / 持仓流程规则）由外部 agent 执行，不进入成绩单。</div>
       </div>
     </section>`;
   }
@@ -1721,10 +1773,13 @@
   async function openAnalysisReport(id) {
     try {
       const rep = await GET('/reports/' + id);
+      let pool = V.stocks.reports || [];
+      if (!pool.length) { try { pool = await GET('/reports?limit=200'); } catch (e) { pool = []; } }
+      const peers = reportPeers(rep, pool);
       const doc = {
         key: 'analysis_' + rep.id, title: `${rep.stock_code} ${rep.stock_name || ''} · ${rep.signal || ''}`,
         meta: `${String(rep.generated_at || '').slice(0, 16)} · ${rep.prompt_version || ''} · 评分 ${rep.composite_score ?? '—'} · 置信 ${rep.confidence != null ? Math.round(Number(rep.confidence) * 100) + '%' : '—'}`,
-        markdown: rep.raw_report || '_暂无报告正文_', group: 'analysis', kind: 'analysis_report', report: rep,
+        markdown: rep.raw_report || '_暂无报告正文_', group: 'analysis', kind: 'analysis_report', report: rep, peers,
       };
       openReaderDocs([doc], doc.key);
     } catch (e) { showToast('读取报告失败：' + e.message, 'error'); }
@@ -1751,7 +1806,7 @@
 
   function renderTaskFormHtml() {
     const lists = (V.stocks.lists || []).filter(l => (l.stocks || []).length > 0);
-    const rs = stockRules();
+    const rs = stockRules(true);
     const flows = ((V.settings.rules || V.stocks.rules || {}).flow_presets) || [];
     const activeRuleId = (activeRule() || {}).prompt_id;
     const defList = lists.find(l => String(l.id) === String(V.stocks.activeListId)) || lists.find(l => l.source === 'preset' && l.name === '沪深300') || lists.find(l => l.source === 'preset') || lists[0];
@@ -1827,7 +1882,9 @@
     let tools = '';
     if (doc.kind === 'analysis_report' && doc.report) {
       const rep = doc.report;
-      tools = `<div class="reader-tools">
+      const peers = doc.peers || [];
+      const cmp = peers.length ? `<div class="reader-compare"><span class="muted small">同日其他规则得分（对照）</span>${peers.map(p => `<span class="reader-compare-item">${esc(p.prompt_version || '')} <b>${fmtNum(p.composite_score, 1)}</b> ${signalPill(p.signal)}</span>`).join('')}</div>` : '';
+      tools = `${cmp}<div class="reader-tools">
         <span class="muted small">备注</span><input type="text" id="v2-reader-note" placeholder="记录分析笔记…" value="${esc(rep.user_note || '')}">
         <button type="button" class="btn sm primary" data-v2-reader-note-save="${rep.id}">保存备注</button>
         <button type="button" class="btn sm" data-v2-reader-bt="${rep.id}">手动回测 30 日</button>
@@ -2272,6 +2329,8 @@
     if (listBtn) { switchStockList(listBtn.dataset.v2ListId); return; }
     const sTab = t.closest('[data-v2-stab]');
     if (sTab) { V.stocks.tab = sTab.dataset.v2Stab; renderStocksView(); return; }
+    const scMode = t.closest('[data-v2-scorecard-mode]');
+    if (scMode) { V.stocks.scorecardMode = scMode.dataset.v2ScorecardMode || 'close'; renderStocksView(); return; }
     const stopBtn = t.closest('[data-v2-stop-batch]');
     if (stopBtn) { await stopBatch(Number(stopBtn.dataset.v2StopBatch)); return; }
     const stockRow = t.closest('tr[data-v2-stock-code]');

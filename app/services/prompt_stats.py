@@ -10,7 +10,8 @@ from app.utils import is_scorecard_buy, is_signal_score_mismatch
 
 SCORECARD_PERIOD_TYPE = "trading"
 SCORECARD_PERIOD_VALUE = 30
-SCORECARD_PERIODS = (30, 40, 50)
+SCORECARD_PERIODS = (30, 60, 120, 250, 500)
+SCORECARD_EXIT_MODES = ("close", "avg", "high")
 
 # 双侧 95% t 临界值，自由度 1..30；更大自由度用 1.96。
 _T95 = (
@@ -182,6 +183,7 @@ def _apply_latest_exam_returns(bucket: dict, row: dict) -> None:
     sig = row.get("signal")
     score = _finite(row.get("composite_score"))
     is_buy = is_scorecard_buy(sig, score)
+    per = bucket["_by_period"]
     for period in SCORECARD_PERIODS:
         hit = _trading_hit(row, period)
         if hit is None:
@@ -193,23 +195,30 @@ def _apply_latest_exam_returns(bucket: dict, row: dict) -> None:
         if hit.get("status") != "completed":
             continue
         ret = _finite(hit.get("return_pct"))
-        if ret is None:
-            continue
-        if period == 30:
-            bucket["_ret30"].append(ret)
+        avg_ret = _finite(hit.get("avg_return_pct"))
+        high_ret = _finite(hit.get("high_return_pct"))
+        pb = per[period]
+        if period == SCORECARD_PERIOD_VALUE:
             bench = _finite(hit.get("benchmark_return_pct"))
-            if bench is not None:
-                bucket["_bench30"].append(bench)
-            if is_buy:
-                bucket["_buy_ret30"].append(ret)
+            if ret is not None:
+                pb["ret"].append(ret)
                 if bench is not None:
-                    bucket["_buy_excess30"].append(ret - bench)
-            else:
-                bucket["_skip_ret30"].append(ret)
-        elif period == 40 and is_buy:
-            bucket["_buy_ret40"].append(ret)
-        elif period == 50 and is_buy:
-            bucket["_buy_ret50"].append(ret)
+                    pb["bench"].append(bench)
+            if is_buy:
+                if ret is not None:
+                    pb["buy_ret"].append(ret)
+                    if bench is not None:
+                        pb["buy_excess"].append(ret - bench)
+            elif ret is not None:
+                pb["skip_ret"].append(ret)
+        elif is_buy and ret is not None:
+            pb["buy_ret"].append(ret)
+        # 均价 / 最高 只统计买入样本：均价=等价每日等额卖出；最高=事后理论上限（仅参考）
+        if is_buy:
+            if avg_ret is not None:
+                pb["buy_avg"].append(avg_ret)
+            if high_ret is not None:
+                pb["buy_high"].append(high_ret)
 
 
 def summarize_prompt_scorecard(
@@ -241,13 +250,13 @@ def summarize_prompt_scorecard(
                 "sell_n": 0,
                 "exam_n": 0,
                 "_scores": [],
-                "_ret30": [],
-                "_bench30": [],
-                "_buy_ret30": [],
-                "_buy_excess30": [],
-                "_skip_ret30": [],
-                "_buy_ret40": [],
-                "_buy_ret50": [],
+                "_by_period": {
+                    period: {
+                        "ret": [], "bench": [], "buy_ret": [], "buy_excess": [],
+                        "skip_ret": [], "buy_avg": [], "buy_high": [],
+                    }
+                    for period in SCORECARD_PERIODS
+                },
                 "pending30_n": 0,
                 "mismatch_n": 0,
                 "_stock_ids": set(),
@@ -295,40 +304,54 @@ def summarize_prompt_scorecard(
     out: list[dict] = []
     for bucket in buckets.values():
         scores = bucket.pop("_scores")
-        ret30 = bucket.pop("_ret30")
-        bench30 = bucket.pop("_bench30")
-        buy_ret = bucket.pop("_buy_ret30")
-        buy_ex = bucket.pop("_buy_excess30")
-        skip_ret = bucket.pop("_skip_ret30")
-        buy40 = bucket.pop("_buy_ret40")
-        buy50 = bucket.pop("_buy_ret50")
+        per = bucket.pop("_by_period")
         stock_ids = bucket.pop("_stock_ids")
+        p30 = per[SCORECARD_PERIOD_VALUE]
+        buy_ret = p30["buy_ret"]
+        skip_ret = p30["skip_ret"]
         buy_mean = _mean(buy_ret)
         skip_mean = _mean(skip_ret)
         if buy_mean is None or skip_mean is None:
             buy_skip_delta = None
         else:
             buy_skip_delta = round(buy_mean - skip_mean, 2)
+        horizons: dict[str, dict] = {}
+        extra_close: dict[str, object] = {}
+        for period in SCORECARD_PERIODS:
+            pb = per[period]
+            close_list = pb["buy_ret"]
+            horizons[str(period)] = {
+                "close": {
+                    "n": len(close_list),
+                    "mean": _mean(close_list),
+                    "win_rate_pct": _win_rate_pct(close_list),
+                    "ci95_pct": _ci95_half_width(close_list),
+                },
+                "avg": {"n": len(pb["buy_avg"]), "mean": _mean(pb["buy_avg"])},
+                "high": {"n": len(pb["buy_high"]), "mean": _mean(pb["buy_high"])},
+            }
+            if period != SCORECARD_PERIOD_VALUE:
+                extra_close[f"buy_n{period}"] = len(close_list)
+                extra_close[f"buy_mean_return_{period}_pct"] = _mean(close_list)
         out.append(
             {
                 **bucket,
+                **extra_close,
                 "stock_n": len(stock_ids),
                 "mean_score": _mean(scores),
-                "n30": len(ret30),
-                "mean_return_pct": _mean(ret30),
-                "mean_benchmark_pct": _mean(bench30),
+                "n30": len(p30["ret"]),
+                "mean_return_pct": _mean(p30["ret"]),
+                "mean_benchmark_pct": _mean(p30["bench"]),
                 "buy_n30": len(buy_ret),
                 "buy_mean_return_pct": buy_mean,
                 "buy_ci95_pct": _ci95_half_width(buy_ret),
                 "buy_win_rate_pct": _win_rate_pct(buy_ret),
-                "buy_mean_excess_pct": _mean(buy_ex),
+                "buy_mean_excess_pct": _mean(p30["buy_excess"]),
                 "skip_n30": len(skip_ret),
                 "skip_mean_return_pct": skip_mean,
                 "buy_skip_delta_pct": buy_skip_delta,
-                "buy_n40": len(buy40),
-                "buy_mean_return_40_pct": _mean(buy40),
-                "buy_n50": len(buy50),
-                "buy_mean_return_50_pct": _mean(buy50),
+                # 每档 × 每口径（close=到期收盘主口径；avg=区间均价；high=区间最高，仅参考）
+                "horizons": horizons,
             }
         )
     _attach_overlap(out, report_rows, ref_prompt_id=ref_prompt_id)
@@ -378,6 +401,8 @@ def scorecard_from_reports(reports: list[Report], ref_prompt_id: int | None = No
                         "holding_period_value": item.holding_period_value,
                         "status": item.status,
                         "return_pct": item.return_pct,
+                        "avg_return_pct": item.avg_return_pct,
+                        "high_return_pct": item.high_return_pct,
                         "benchmark_return_pct": item.benchmark_return_pct,
                     }
                     for item in (report.backtests or [])

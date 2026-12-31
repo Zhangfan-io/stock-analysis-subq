@@ -7,7 +7,6 @@ import re
 from pathlib import Path
 
 from app.services.holdings_analysis import analysis_dir
-from app.services.report_export import _data_root
 
 STANDARDS_DIR = Path(__file__).resolve().parents[2] / "standards"
 CARD_FILE_RE = re.compile(r"^card_([A-Za-z0-9]+)_.*\.json$")
@@ -157,31 +156,34 @@ def read_context(date_s: str) -> dict:
 READONLY_RULES = [
     {
         "id": "sel_industry_first", "scope": "selection", "name": "行业选优 · 先判定", "version": "v1.0",
-        "kind": "preset", "is_standard": False, "readonly": True, "status": "active",
+        "purpose": "live", "kind": "preset", "is_standard": False, "readonly": True, "status": "active",
         "summary": "按申万行业分对话：先做行业选优，再用 2–3 只/对话做个股判定；差的行业可跳过。",
     },
     {
         "id": "sel_initial_r01", "scope": "selection", "name": "初筛（round_01 历史）", "version": "v1",
-        "kind": "preset", "is_standard": False, "readonly": True, "status": "archived",
+        "purpose": "live", "kind": "preset", "is_standard": False, "readonly": True, "status": "archived",
         "summary": "round_01 的粗筛阶段（历史流程，仅保留查看，不再作为新任务默认步骤）。",
     },
     {
         "id": "sel_strict_r01", "scope": "selection", "name": "严格版盲评（round_01 历史）", "version": "v1",
-        "kind": "preset", "is_standard": False, "readonly": True, "status": "archived",
+        "purpose": "live", "kind": "preset", "is_standard": False, "readonly": True, "status": "archived",
         "summary": "round_01 的严格版盲评阶段（盲评 → 锁盘 → 对比）；历史流程。",
     },
     {
         "id": "sel_audit_r01", "scope": "selection", "name": "完备性审计（不改分）", "version": "v1",
-        "kind": "preset", "is_standard": False, "readonly": True, "status": "archived",
+        "purpose": "live", "kind": "preset", "is_standard": False, "readonly": True, "status": "archived",
         "summary": "锁盘后补读年报与研报正文；只作审计附件，不修改评分。",
     },
     {
         "id": "holding_review", "scope": "holdings", "name": "持仓复核（holdings-review）", "version": "标准 v1.0",
-        "kind": "standard", "is_standard": True, "readonly": True, "status": "active",
+        "purpose": "live", "kind": "standard", "is_standard": True, "readonly": True, "status": "active",
         "summary": "读上下文 → 逐只对照逻辑档案给 intact/watch/broken/unknown → report submit 提交；标准规则不变。",
     },
 ]
 RULE_SCOPE_LABELS = {"stock": "个股分析", "selection": "选股 / 报告", "holdings": "持仓分析"}
+# 规则用途：backtest=回测用（批量分析 / 成绩单，只读输入数据 + 固定输出合同）；
+# live=当下用（外部 agent 研究流程，可联网/工具/多步，不进成绩单）；both=通用。
+RULE_PURPOSE_LABELS = {"backtest": "回测用", "live": "当下用", "both": "通用"}
 
 
 def unified_rules(prompt_dicts: list[dict]) -> dict:
@@ -189,6 +191,9 @@ def unified_rules(prompt_dicts: list[dict]) -> dict:
     for p in prompt_dicts or []:
         ver = str(p.get("version") or "")
         name = str(p.get("name") or "")
+        purpose = str(p.get("purpose") or "backtest")
+        if purpose not in RULE_PURPOSE_LABELS:
+            purpose = "backtest"
         is_standard = ver == "v1.0.0" and "默认" in name
         rules.append({
             "id": f"prompt:{p.get('id')}",
@@ -197,6 +202,8 @@ def unified_rules(prompt_dicts: list[dict]) -> dict:
             "scope_label": RULE_SCOPE_LABELS["stock"],
             "name": name,
             "version": ver,
+            "purpose": purpose,
+            "purpose_label": RULE_PURPOSE_LABELS[purpose],
             "kind": "standard" if is_standard else "custom",
             "is_standard": is_standard,
             "readonly": is_standard,
@@ -213,11 +220,18 @@ def unified_rules(prompt_dicts: list[dict]) -> dict:
             "template": p.get("template") or "",
         })
     for r in READONLY_RULES:
-        rules.append({**r, "scope_label": RULE_SCOPE_LABELS.get(r["scope"], r["scope"])})
+        purpose = str(r.get("purpose") or "live")
+        rules.append({
+            **r,
+            "purpose": purpose,
+            "purpose_label": RULE_PURPOSE_LABELS.get(purpose, purpose),
+            "scope_label": RULE_SCOPE_LABELS.get(r["scope"], r["scope"]),
+        })
     order = {"stock": 0, "selection": 1, "holdings": 2}
-    rules.sort(key=lambda r: (order.get(r["scope"], 9), 0 if r.get("is_standard") else 1, r.get("name") or ""))
+    rules.sort(key=lambda r: (0 if r.get("purpose") in ("backtest", "both") else 1, order.get(r["scope"], 9), 0 if r.get("is_standard") else 1, r.get("name") or ""))
     return {
         "rules": rules,
         "scope_labels": RULE_SCOPE_LABELS,
+        "purpose_labels": RULE_PURPOSE_LABELS,
         "placeholders": {},
     }

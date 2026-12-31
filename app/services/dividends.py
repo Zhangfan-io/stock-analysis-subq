@@ -21,10 +21,6 @@ import pandas as pd
 DEFAULT_EVENTS_PATH = Path(__file__).resolve().parents[2] / "data" / "dividends" / "dividend_events.csv"
 
 
-def events_path() -> Path:
-    return Path(DEFAULT_EVENTS_PATH)
-
-
 def load_events(path: str | Path | None = None, *, required: bool = False) -> pd.DataFrame:
     """读分红事件表 → DataFrame[code, ex_date, cash_per_share, bonus_per_share]；文件不存在且不强制要求时返回空表。"""
     p = Path(path) if path else DEFAULT_EVENTS_PATH

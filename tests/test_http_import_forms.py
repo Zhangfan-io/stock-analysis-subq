@@ -446,8 +446,9 @@ def test_http_list_and_filter_form_validation(client):
 def test_http_backtest_form_field_bounds(client):
     for payload in (
         {"report_id": 1, "holding_period_type": "trading", "holding_period_value": 0},
-        {"report_id": 1, "holding_period_type": "trading", "holding_period_value": 366},
+        {"report_id": 1, "holding_period_type": "trading", "holding_period_value": 751},
         {"report_id": 1, "holding_period_type": "hourly", "holding_period_value": 5},
+        {"report_id": 1, "holding_period_type": "trading", "holding_period_value": 30, "exit_mode": "weird"},
     ):
         r = client.post("/api/backtests/run", json=payload)
         assert r.status_code == 422, payload

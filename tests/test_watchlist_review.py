@@ -14,6 +14,8 @@ import pytest
 from app.services import watchlist_review as wr
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SIBLING_REFRESH_DIR = PROJECT_ROOT.parent / "a-share-value-screen" / "output" / "refresh_2026-12-30"
+SIBLING_STRICT_DIR = SIBLING_REFRESH_DIR / "strict" / "round_01_2026-12-30"
 
 
 def _snapshot(rid: str = "2026-12-30", **over) -> dict:
@@ -295,6 +297,10 @@ def test_real_full_refresh_snapshot_contract():
     assert "2026-12-30_full" > "2026-12-30"
 
 
+@pytest.mark.skipif(
+    not (SIBLING_STRICT_DIR / "locked.json").exists(),
+    reason="需要同级项目 ../a-share-value-screen 的严格版锁定留档",
+)
 def test_real_strict_top100_contract():
     """严格版 Top100 快照契约：盲评锁盘哈希、证据门、逆向思考字段、评分公式、与粗筛对比字段。"""
     from collections import Counter
@@ -354,6 +360,10 @@ def test_real_strict_top100_contract():
     assert all(r["coarse_final"] is not None for r in st)
 
 
+@pytest.mark.skipif(
+    not (SIBLING_REFRESH_DIR / "STRICT_AUDIT_REPORT_2026-12-30.md").exists(),
+    reason="需要同级项目 ../a-share-value-screen 的完备性审计留档",
+)
 def test_real_strict_audit_contract():
     """完备性审计契约：100 只年报可读（94 全文 + 6 摘要）、研报正文 82/100、证据维度、提示项与留档。"""
     from collections import Counter

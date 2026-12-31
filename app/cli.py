@@ -131,10 +131,6 @@ def _alert_service(today: date, valuation=None):
     return AlertService(valuation, calendar=load_trade_calendar(), today_fn=lambda: today)
 
 
-def _drop_none(d: dict) -> dict:
-    return {k: v for k, v in d.items() if v is not None}
-
-
 def _dispatch(args) -> dict | list:
     today = _resolve_today(args)
     cmd = args.cmd

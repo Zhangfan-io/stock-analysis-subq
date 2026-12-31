@@ -54,9 +54,9 @@ def analysis_service(monkeypatch, engine):
     return svc
 
 
-def _seed_prompt_and_stocks(session: Session, n: int = 3) -> tuple[int, list[int]]:
+def _seed_prompt_and_stocks(session: Session, n: int = 3, *, purpose: str = "backtest", version: str = "t-batch") -> tuple[int, list[int]]:
     pv = PromptVersion(
-        version="t-batch",
+        version=version,
         name="test",
         template="分析 {data_text}",
         model_name="deepseek-chat",
@@ -65,6 +65,7 @@ def _seed_prompt_and_stocks(session: Session, n: int = 3) -> tuple[int, list[int
         max_tokens=256,
         web_search=False,
         deep_think=False,
+        purpose=purpose,
         status="active",
         is_active=True,
     )
@@ -193,6 +194,20 @@ def test_prepare_does_not_resurrect_cancelled(analysis_service, db_session):
     assert analysis_service._prepare_report_bundle(rid) is None
     db_session.expire_all()
     assert db_session.get(Report, rid).status == "cancelled"
+
+
+def test_create_batch_rejects_live_only_rule(analysis_service, db_session, monkeypatch):
+    monkeypatch.setenv("SKIP_AI_API", "1")
+    pid, ids = _seed_prompt_and_stocks(db_session, 1, purpose="live", version="t-live")
+    with pytest.raises(ValueError, match="当下用"):
+        analysis_service.create_batch(db_session, pid, ids, None)
+
+
+def test_create_batch_allows_both_purpose_rule(analysis_service, db_session, monkeypatch):
+    monkeypatch.setenv("SKIP_AI_API", "1")
+    pid, ids = _seed_prompt_and_stocks(db_session, 1, purpose="both", version="t-both")
+    batch, _ = analysis_service.create_batch(db_session, pid, ids, None)
+    assert batch.id is not None
 
 
 def test_create_batch_requires_api_key_when_ai_enabled(analysis_service, db_session, monkeypatch):

@@ -19,6 +19,7 @@ LOCKED_FIELDS: dict[str, str] = {
     "max_tokens": "max_tokens",
     "web_search": "web_search",
     "deep_think": "deep_think",
+    "purpose": "用途",
 }
 
 
@@ -53,7 +54,9 @@ class PromptService:
 
     def create_prompt(self, db: Session, payload: PromptVersionCreate) -> PromptVersion:
         _check_placeholders(payload.template)
-        prompt = PromptVersion(**payload.model_dump())
+        data = payload.model_dump()
+        data["purpose"] = payload.purpose or "backtest"
+        prompt = PromptVersion(**data)
         if payload.is_active:
             self._deactivate_all(db)
         db.add(prompt)
@@ -70,6 +73,8 @@ class PromptService:
         if prompt is None:
             raise ValueError("提示词版本不存在")
         values = payload.model_dump()
+        if not values.get("purpose"):
+            values["purpose"] = prompt.purpose or "backtest"
         n_reports = self.report_count(db, prompt_id)
         if n_reports:
             if _same_template(prompt.template, values["template"]):

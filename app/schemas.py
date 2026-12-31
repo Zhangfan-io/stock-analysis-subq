@@ -15,6 +15,9 @@ class PromptVersionCreate(BaseModel):
     max_tokens: int = Field(default=128000)
     web_search: bool = False
     deep_think: bool = True
+    # 用途：backtest=回测用（批量分析/成绩单）；live=当下用（外部 agent 流程，不进成绩单）；both=通用。
+    # 省略时：新建默认 backtest，更新保留原值。
+    purpose: str | None = Field(default=None, pattern="^(backtest|live|both)$")
     status: str = Field(default="draft", pattern="^(draft|active|archived)$")
     is_active: bool = False
 
@@ -108,10 +111,12 @@ class ReportIdsPayload(BaseModel):
 class ManualBacktestRequest(BaseModel):
     report_id: int
     holding_period_type: str = Field(pattern="^(trading|workday|fixed|calendar)$")
-    holding_period_value: int = Field(ge=1, le=365)
+    holding_period_value: int = Field(ge=1, le=750)
     buy_trade_date: date | None = None
     exit_trade_date: date | None = None
     benchmark_code: str | None = None
+    # 卖出价口径：close=到期收盘（主口径）；avg=区间每日收盘均价；high=区间日线最高价（仅参考）
+    exit_mode: str = Field(default="close", pattern="^(close|avg|high)$")
 
 
 class GridBacktestRequest(BaseModel):

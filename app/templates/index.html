@@ -83,7 +83,7 @@
     </nav>
     <div class="topbar-right">
       <button class="icon-btn alert-bell-btn" id="alert-bell-btn" title="提醒中心（未读提醒）" aria-label="提醒中心">🔔<span id="alert-bell-count" class="alert-bell-count hidden">0</span></button>
-      <span id="ai-warning" class="ai-warning hidden" title="在项目根目录 .env 里设置 DEEPSEEK_API_KEY 后重启服务">⚠ 未配置 DEEPSEEK_API_KEY，无法批量分析</span>
+      <span id="ai-warning" class="ai-warning hidden" title="批量分析引擎未就绪：检查 OpenCode CLI 是否可用（或改用 DeepSeek 时在 .env 设置 DEEPSEEK_API_KEY）">⚠ 批量分析引擎未就绪（检查 OpenCode / API Key）</span>
       <span id="batch-status" class="badge hidden"></span>
       <button class="icon-btn" id="refresh-all-btn" title="刷新数据">↻</button>
     </div>
@@ -317,7 +317,12 @@
           </select>
           <input id="rbt-buy-date" type="date" lang="zh-CN" aria-label="买入日期" title="买入日期；留空为截止日之后第一个交易日开盘（与自动回测同口径）">
           <input id="rbt-exit-date" type="date" lang="zh-CN" aria-label="固定卖出日" title="固定卖出日期（留空则按持有规则）">
-          <input id="rbt-days" type="number" value="30" min="1" max="365" style="width:60px" aria-label="持有天数">
+          <input id="rbt-days" type="number" value="30" min="1" max="750" style="width:60px" aria-label="持有天数" title="持有天数上限 750（约 2 年交易日 / 自然日）">
+          <select id="rbt-exit-mode" aria-label="卖出价口径" title="卖出价口径：到期收盘=主口径；区间均价=每日收盘价等权平均（每天卖 1/N）；区间最高=区间日线最高价（事后理论上限，仅参考）">
+            <option value="close" selected>到期收盘</option>
+            <option value="avg">区间均价</option>
+            <option value="high">区间最高(参考)</option>
+          </select>
           <button class="btn primary sm-btn" id="rbt-submit-btn">执行</button>
         </div>
       </div>
@@ -439,7 +444,15 @@
             </div>
             <div class="config-row" id="bt-n-days-row">
               <label for="bt-n-days">持有天数</label>
-              <input id="bt-n-days" type="number" value="30" min="1" max="365" aria-label="持有天数">
+              <input id="bt-n-days" type="number" value="30" min="1" max="750" aria-label="持有天数" title="持有天数上限 750（约 2 年交易日 / 自然日）">
+            </div>
+            <div class="config-row" id="bt-exit-mode-row">
+              <label for="bt-exit-mode">卖出价口径</label>
+              <select id="bt-exit-mode" aria-label="卖出价口径" title="仅固定持有期策略适用：到期收盘=主口径；区间均价=每日收盘价等权平均（每天卖 1/N）；区间最高=区间日线最高价（事后理论上限，仅参考）">
+                <option value="close" selected>到期收盘（主）</option>
+                <option value="avg">区间均价</option>
+                <option value="high">区间最高（参考）</option>
+              </select>
             </div>
             <div class="config-row" id="bt-exit-row">
               <label for="bt-exit-date">固定卖出日</label>

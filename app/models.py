@@ -32,6 +32,9 @@ class PromptVersion(Base, TimestampMixin):
     max_tokens: Mapped[int] = mapped_column(Integer, default=128000, nullable=False)
     web_search: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     deep_think: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    # 用途：backtest=回测用（批量分析/成绩单，只用输入数据+固定输出）；live=当下用（外部 agent 研究流程）；
+    # both=通用（两者皆可）。旧库缺列由 init_schema 自动补 'backtest'。
+    purpose: Mapped[str] = mapped_column(String(20), default="backtest", server_default="backtest", nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="draft", nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
@@ -140,6 +143,12 @@ class BacktestResult(Base):
     exit_trade_date: Mapped[date | None] = mapped_column(Date)
     exit_price: Mapped[float | None] = mapped_column(Float)
     return_pct: Mapped[float | None] = mapped_column(Float)
+    # 同一持有窗口的另外两种退出价口径（主口径仍是 exit_price / return_pct = 到期收盘）：
+    # avg_* = 区间每日收盘价等权平均（等价每天卖 1/N 的 TWAP）；high_* = 区间日线最高价（事后理论上限，仅参考）。
+    avg_exit_price: Mapped[float | None] = mapped_column(Float)
+    avg_return_pct: Mapped[float | None] = mapped_column(Float)
+    high_exit_price: Mapped[float | None] = mapped_column(Float)
+    high_return_pct: Mapped[float | None] = mapped_column(Float)
     benchmark_return_pct: Mapped[float | None] = mapped_column(Float)  # 新增字段：基准线收益率
     buy_trade_date: Mapped[date | None] = mapped_column(Date)
     buy_price: Mapped[float | None] = mapped_column(Float)

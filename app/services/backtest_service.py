@@ -22,7 +22,10 @@ WEIGHT_MODES = ("equal", "score", "custom")
 
 
 class BacktestService:
-    DEFAULT_TRADING_PERIODS = (30, 40, 50)
+    # 自动回测（规则成绩单）持有期档位：稀疏档位，不逐日；500 交易日 ≈ 2 年。
+    DEFAULT_TRADING_PERIODS = (30, 60, 120, 250, 500)
+    # 卖出价口径：close=到期收盘（主口径）；avg=区间每日收盘均价（等价每天卖 1/N）；high=区间日线最高价（仅参考）
+    EXIT_MODES = ("close", "avg", "high")
     # 自动 pending 回测默认对照沪深300；手工/CSV 仍用请求里的 benchmark_code。
     DEFAULT_BENCHMARK_CODE = "000300"
     FILL_BENCHMARK_FAIL_PREFIX = "基准补全失败"
@@ -47,9 +50,12 @@ class BacktestService:
         buy_trade_date: date | None,
         exit_trade_date: date | None,
         benchmark_code: str | None,
+        exit_mode: str = "close",
     ) -> bool:
-        """与自动回测同口径：截止日次一交易日开盘买入、对照沪深300。"""
+        """与自动回测同口径：截止日次一交易日开盘买入、到期收盘卖出、对照沪深300。"""
         if buy_trade_date is not None or exit_trade_date is not None:
+            return False
+        if (exit_mode or "close").strip().lower() != "close":
             return False
         symbol = self.market_service.benchmark_symbol
         return symbol(benchmark_code or "") == symbol(self.DEFAULT_BENCHMARK_CODE)
@@ -57,8 +63,8 @@ class BacktestService:
     def backtest_slot(
         self, db: Session, report_id: int, period_type: str, period_value: int, *, standard: bool
     ) -> BacktestResult:
-        """取要写入的回测行。自动 30/40/50 是成绩单口径，只接受标准参数；自定义买入日/基准时
-        给一个不入库的临时对象，算完即弃，不覆盖成绩单用的那一行。"""
+        """取要写入的回测行。自动 30/60/120/250/500 是成绩单口径，只接受标准参数（到期收盘）；
+        自定义买入日 / 基准 / 卖出价口径时给一个不入库的临时对象，算完即弃，不覆盖成绩单用的那一行。"""
         if period_type == "trading" and period_value in self.DEFAULT_TRADING_PERIODS and not standard:
             return BacktestResult(
                 report_id=report_id, holding_period_type=period_type, holding_period_value=period_value, status="pending"
@@ -92,8 +98,17 @@ class BacktestService:
         exit_trade_date: date | None = None,
         *,
         fetch_error_status: str = "failed",
+        exit_mode: str = "close",
     ) -> BacktestResult:
-        """``fetch_error_status``：拉不到行情时的落库状态。自动回测传 ``pending``，由维护环稍后重试。"""
+        """``fetch_error_status``：拉不到行情时的落库状态。自动回测传 ``pending``，由维护环稍后重试。
+
+        ``exit_mode``：close=到期收盘（主口径，写 exit_price/return_pct）；avg=区间每日收盘均价；
+        high=区间日线最高价（参考）。无论哪种口径，avg_* / high_* 三个字段都会一并算出。
+        标准自动回测（写入成绩单的行）只使用 close；其他口径由调用方传临时对象。
+        """
+        exit_mode = (exit_mode or "close").strip().lower()
+        if exit_mode not in self.EXIT_MODES:
+            raise ValueError("exit_mode 仅支持 close / avg / high")
         report = db.scalar(
             select(Report)
             .options(*_LIGHT_REPORT, joinedload(Report.stock))
@@ -163,32 +178,39 @@ class BacktestService:
             report.buy_trade_date = actual_buy_date
             report.buy_price = buy_price
 
-        exit_bar = self._resolve_exit_bar(
+        buy_pos = history.index.get_loc(buy_idx)
+        exit_detail = self._resolve_exit_detail(
             history,
             buy_idx,
             backtest.holding_period_type,
             backtest.holding_period_value,
             exit_trade_date=exit_trade_date,
         )
-        if exit_bar is None:
+        if exit_detail is None:
             backtest.status = "pending"
             backtest.error_message = "未来行情不足，等待更多数据"
             backtest.calculated_at = utcnow()
             db.commit()
             return backtest
 
-        exit_date, exit_price = exit_bar
+        exit_pos, exit_date, _exit_close = exit_detail
         try:
-            exit_px = self._finite_positive_price(exit_price, "卖出收盘价")
+            mode_stats = self._exit_mode_stats(history, buy_pos, exit_pos, buy_price)
+            exit_px = self._finite_positive_price(mode_stats[exit_mode][0], "卖出价")
         except ValueError as exc:
             backtest.status = "failed"
             backtest.error_message = str(exc)
             db.commit()
             return backtest
 
+        chosen_ret = mode_stats[exit_mode][1]
         backtest.exit_trade_date = exit_date
         backtest.exit_price = round(exit_px, 4)
-        backtest.return_pct = round((exit_px / buy_price - 1) * 100, 2)
+        backtest.return_pct = chosen_ret
+        backtest.avg_exit_price = round(mode_stats["avg"][0], 4)
+        backtest.avg_return_pct = mode_stats["avg"][1]
+        backtest.high_exit_price = round(mode_stats["high"][0], 4)
+        backtest.high_return_pct = mode_stats["high"][1]
 
         # 没给基准就清空：同一行可能留着上次不同买入日算出的基准
         backtest.benchmark_return_pct = (
@@ -198,6 +220,7 @@ class BacktestService:
                 holding_period_value=backtest.holding_period_value,
                 exit_trade_date=exit_trade_date if backtest.holding_period_type == "fixed" else None,
                 benchmark_code=benchmark_code,
+                exit_mode=exit_mode,
             )
             if benchmark_code
             else None
@@ -239,8 +262,12 @@ class BacktestService:
         composite_score: float | None,
         *,
         buy_inclusive: bool = True,
+        exit_mode: str = "close",
     ) -> tuple[dict, dict | None]:
         """无库内 Report 时仅按代码与行情做一条腿；不写 BacktestResult 表。"""
+        exit_mode = (exit_mode or "close").strip().lower()
+        if exit_mode not in self.EXIT_MODES:
+            raise ValueError("exit_mode 仅支持 close / avg / high")
         def err_detail(msg: str, status: str = "failed"):
             return (
                 {
@@ -294,14 +321,15 @@ class BacktestService:
         except ValueError as exc:
             return err_detail(str(exc))
 
-        exit_bar = self._resolve_exit_bar(
+        buy_pos = history.index.get_loc(buy_idx)
+        exit_detail = self._resolve_exit_detail(
             history,
             buy_idx,
             holding_period_type,
             holding_period_value,
             exit_trade_date=exit_trade_date,
         )
-        if exit_bar is None:
+        if exit_detail is None:
             detail = {
                 "report_id": None,
                 "backtest_id": None,
@@ -315,6 +343,10 @@ class BacktestService:
                 "exit_trade_date": None,
                 "exit_price": None,
                 "return_pct": None,
+                "avg_exit_price": None,
+                "avg_return_pct": None,
+                "high_exit_price": None,
+                "high_return_pct": None,
                 "benchmark_return_pct": None,
                 "weight_pct": None,
                 "allocated_capital": None,
@@ -323,12 +355,13 @@ class BacktestService:
             }
             return detail, None
 
-        exit_d, exit_price = exit_bar
+        exit_pos, exit_d, _exit_close = exit_detail
         try:
-            exit_px = self._finite_positive_price(exit_price, "卖出收盘价")
+            mode_stats = self._exit_mode_stats(history, buy_pos, exit_pos, buy_price)
+            exit_px = self._finite_positive_price(mode_stats[exit_mode][0], "卖出价")
         except ValueError as exc:
             return err_detail(str(exc))
-        ret_pct = round((exit_px / buy_price - 1) * 100, 2)
+        ret_pct = mode_stats[exit_mode][1]
         bench_ret = None
         if benchmark_code:
             bench_ret = self._compute_benchmark_return_pct(
@@ -337,6 +370,7 @@ class BacktestService:
                 holding_period_value=holding_period_value,
                 exit_trade_date=exit_trade_date if holding_period_type == "fixed" else None,
                 benchmark_code=benchmark_code,
+                exit_mode=exit_mode,
             )
 
         detail = {
@@ -352,6 +386,10 @@ class BacktestService:
             "exit_trade_date": exit_d.isoformat(),
             "exit_price": round(exit_px, 4),
             "return_pct": ret_pct,
+            "avg_exit_price": round(mode_stats["avg"][0], 4),
+            "avg_return_pct": mode_stats["avg"][1],
+            "high_exit_price": round(mode_stats["high"][0], 4),
+            "high_return_pct": mode_stats["high"][1],
             "benchmark_return_pct": bench_ret,
             "weight_pct": None,
             "allocated_capital": None,
@@ -387,16 +425,20 @@ class BacktestService:
         cancel_requested: Callable[[], bool] | None = None,
         portfolio_line_items: list[dict] | None = None,
         curve_granularity: str = "auto",
+        exit_mode: str = "close",
     ) -> dict:
         """组合回测。``weight_mode``：equal 等权 / score 评分加权 / custom 按每项 ``weight``（百分比，合计不足 100% 留现金）。
 
         ``curve_granularity``：auto（按跨度自动日/周/月）或强制 day / week / month；只影响返回的曲线点数，
-        回撤与期末值总按日频算。
+        回撤与期末值总按日频算。``exit_mode``：close=到期收盘 / avg=区间均价 / high=区间最高（仅参考）。
         """
         if weight_mode not in WEIGHT_MODES:
             raise ValueError("weight_mode 仅支持 equal / score / custom")
         if curve_granularity not in portfolio_curve.GRANULARITIES:
             raise ValueError("curve_granularity 仅支持 auto / day / week / month")
+        exit_mode = (exit_mode or "close").strip().lower()
+        if exit_mode not in self.EXIT_MODES:
+            raise ValueError("exit_mode 仅支持 close / avg / high")
         if portfolio_line_items is None:
             portfolio_line_items = [{"kind": "report", "report_id": int(r)} for r in (report_ids or [])]
         if not portfolio_line_items:
@@ -428,7 +470,10 @@ class BacktestService:
             raise ValueError("无法确定组合买入日：请填写「买入日期」，或清单中至少包含一条库内分析报告。")
 
         standard_run = self.is_standard_run(
-            buy_trade_date=buy_trade_date, exit_trade_date=exit_trade_date, benchmark_code=benchmark_code
+            buy_trade_date=buy_trade_date,
+            exit_trade_date=exit_trade_date,
+            benchmark_code=benchmark_code,
+            exit_mode=exit_mode,
         )
         details: list[dict] = []
         weight_slots: list[dict] = []
@@ -439,6 +484,7 @@ class BacktestService:
             base = {
                 "initial_capital": initial_capital,
                 "weight_mode": weight_mode,
+                "exit_mode": exit_mode,
                 "buy_trade_date": effective_buy_date.isoformat(),
                 "exit_trade_date": exit_trade_date.isoformat() if exit_trade_date else None,
                 "final_capital": None,
@@ -518,6 +564,7 @@ class BacktestService:
                     benchmark_code,
                     sc,
                     buy_inclusive=buy_trade_date is not None,
+                    exit_mode=exit_mode,
                 )
                 csv_sig = str(item.get("signal") or "").strip()
                 if csv_sig and csv_sig not in {"—", "-"}:
@@ -602,6 +649,7 @@ class BacktestService:
                 benchmark_code=benchmark_code,
                 buy_trade_date=buy_trade_date,
                 exit_trade_date=exit_trade_date,
+                exit_mode=exit_mode,
             )
 
             payload = report.parsed_payload if isinstance(report.parsed_payload, dict) else None
@@ -628,6 +676,10 @@ class BacktestService:
                 "exit_trade_date": backtest.exit_trade_date.isoformat() if backtest.exit_trade_date else None,
                 "exit_price": backtest.exit_price,
                 "return_pct": backtest.return_pct,
+                "avg_exit_price": backtest.avg_exit_price,
+                "avg_return_pct": backtest.avg_return_pct,
+                "high_exit_price": backtest.high_exit_price,
+                "high_return_pct": backtest.high_return_pct,
                 "benchmark_return_pct": backtest.benchmark_return_pct,
                 "weight_pct": None,
                 "allocated_capital": None,
@@ -1183,7 +1235,11 @@ class BacktestService:
         holding_period_value: int,
         exit_trade_date: date | None,
         benchmark_code: str,
+        exit_mode: str = "close",
     ) -> float | None:
+        exit_mode = (exit_mode or "close").strip().lower()
+        if exit_mode not in self.EXIT_MODES:
+            exit_mode = "close"
         try:
             benchmark_history = self.market_service.fetch_benchmark_history(
                 benchmark_code,
@@ -1198,27 +1254,28 @@ class BacktestService:
         if benchmark_buy_row.empty:
             return None
         benchmark_buy_idx = benchmark_buy_row.index[0]
-        benchmark_exit_bar = self._resolve_exit_bar(
+        benchmark_exit = self._resolve_exit_detail(
             benchmark_history,
             benchmark_buy_idx,
             holding_period_type,
             holding_period_value,
             exit_trade_date=exit_trade_date,
         )
-        if not benchmark_exit_bar:
+        if benchmark_exit is None:
             return None
-        _, benchmark_exit_price = benchmark_exit_bar
+        exit_pos, _exit_date, _exit_close = benchmark_exit
         try:
             benchmark_buy_price = self._finite_positive_price(
                 benchmark_buy_row.iloc[0]["开盘"], "基准开盘价"
             )
-            bench_exit_px = self._finite_positive_price(benchmark_exit_price, "基准收盘价")
+            buy_pos = benchmark_history.index.get_loc(benchmark_buy_idx)
+            stats = self._exit_mode_stats(benchmark_history, buy_pos, exit_pos, benchmark_buy_price)
         except ValueError:
             return None
-        return round((bench_exit_px / benchmark_buy_price - 1) * 100, 2)
+        return stats[exit_mode][1]
 
     def fill_missing_benchmarks(self, db: Session, *, limit: int | None = None) -> int:
-        """已完成、有收益、缺基准的自动 30/40/50：只补 HS300，不改 return_pct。"""
+        """已完成、有收益、缺基准的自动 30/60/120/250/500：只补 HS300，不改 return_pct。"""
         cap = self.FILL_BENCHMARK_BATCH if limit is None else limit
         if cap <= 0:
             return 0
@@ -1286,42 +1343,91 @@ class BacktestService:
         age = (now - item.calculated_at).total_seconds()
         return age < wait_seconds
 
-    def _resolve_exit_bar(
+    def _resolve_exit_detail(
         self,
         history,
-        buy_idx: int,
+        buy_idx,
         period_type: str,
         period_value: int,
         exit_trade_date: date | None = None,
     ):
+        """定位卖出 K 线：返回 ``(exit_pos, exit_date, exit_close_price)`` 或 None。exit_pos 为 iloc 位置。"""
         if period_type == "fixed":
             if exit_trade_date is None:
                 return None
             future = history[history["日期"].dt.date >= exit_trade_date].head(1)
             if future.empty:
                 return None
-            exit_bar = future.iloc[0]
-            return exit_bar["日期"].date(), float(exit_bar["收盘"])
+            exit_pos = history.index.get_loc(future.index[0])
+            exit_bar = history.iloc[exit_pos]
+            return exit_pos, exit_bar["日期"].date(), float(exit_bar["收盘"])
 
+        buy_pos = history.index.get_loc(buy_idx)
         if period_type == "trading":
-            target_idx = buy_idx + period_value - 1
-            if target_idx >= len(history.index):
+            exit_pos = buy_pos + int(period_value) - 1
+            if exit_pos >= len(history):
                 return None
-            exit_bar = history.iloc[target_idx]
-            return exit_bar["日期"].date(), float(exit_bar["收盘"])
+            exit_bar = history.iloc[exit_pos]
+            return exit_pos, exit_bar["日期"].date(), float(exit_bar["收盘"])
 
-        buy_trade_date = history.loc[buy_idx]["日期"].date()
+        buy_trade_date = history.iloc[buy_pos]["日期"].date()
         if period_type == "workday":
-            target_date = self._add_workdays(buy_trade_date, period_value)
-        elif period_type == "calendar":
-            target_date = buy_trade_date + timedelta(days=period_value)
-        else:
-            target_date = buy_trade_date + timedelta(days=period_value)
+            target_date = self._add_workdays(buy_trade_date, int(period_value))
+        else:  # calendar（及未知类型按自然日）
+            target_date = buy_trade_date + timedelta(days=int(period_value))
         future = history[history["日期"].dt.date >= target_date].head(1)
         if future.empty:
             return None
-        exit_bar = future.iloc[0]
-        return exit_bar["日期"].date(), float(exit_bar["收盘"])
+        exit_pos = history.index.get_loc(future.index[0])
+        exit_bar = history.iloc[exit_pos]
+        return exit_pos, exit_bar["日期"].date(), float(exit_bar["收盘"])
+
+    def _resolve_exit_bar(
+        self,
+        history,
+        buy_idx,
+        period_type: str,
+        period_value: int,
+        exit_trade_date: date | None = None,
+    ):
+        detail = self._resolve_exit_detail(history, buy_idx, period_type, period_value, exit_trade_date=exit_trade_date)
+        if detail is None:
+            return None
+        _, exit_date, exit_close = detail
+        return exit_date, exit_close
+
+    def _exit_mode_stats(self, history, buy_pos: int, exit_pos: int, buy_price: float) -> dict[str, tuple[float, float]]:
+        """持有窗口 ``[buy_pos, exit_pos]`` 三种卖出价口径：``(价格, 收益率%)``。
+
+        - close：到期日收盘（主口径）；
+        - avg：窗口内每日收盘价等权平均（等价于每天卖 1/N 的 TWAP）；
+        - high：窗口内日线最高价（事后最优理论上限，仅参考，不参与主排序）。
+        """
+        window = history.iloc[buy_pos:exit_pos + 1]
+        close_px = self._finite_positive_price(history.iloc[exit_pos]["收盘"], "卖出收盘价")
+
+        def _valid(values) -> list[float]:
+            out: list[float] = []
+            for v in values:
+                try:
+                    out.append(self._finite_positive_price(v, "价格"))
+                except ValueError:
+                    continue
+            return out
+
+        closes = _valid(window["收盘"].tolist()) or [close_px]
+        avg_px = sum(closes) / len(closes)
+        highs = _valid(window["最高"].tolist()) if "最高" in window.columns else []
+        high_px = max(highs) if highs else max(closes)
+
+        def _ret(px: float) -> float:
+            return round((px / buy_price - 1) * 100, 2)
+
+        return {
+            "close": (close_px, _ret(close_px)),
+            "avg": (avg_px, _ret(avg_px)),
+            "high": (high_px, _ret(high_px)),
+        }
 
     def _add_workdays(self, start_date: date, workdays: int) -> date:
         current = start_date
